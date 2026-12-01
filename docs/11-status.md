@@ -1,6 +1,45 @@
 # 11 · Status and handover
 
-## The held mods updated, the official TaCZ (2026-11-17, on `dev` and test; not on `main`)
+## A Mekanism error at server stop is no longer told in the admin channel (2026-11-22, on `dev`, not deployed)
+
+- **Alex**, from the admin channel: "Stack size changed by a different amount (31994) than requested (31996)." Can it
+  be fixed? No; then, for the line when it comes while the server stops: "Yes, silence it".
+- **What it is:** Mekanism 10.7.19.85 printed it twice, 2026-10-31 23:00:29 and 2026-11-17 11:06:15 UTC, each 12 s
+  after the server went down (a restart, a sleep); 107 stops since 2026-10-14, never in play. Read from Mekanism's
+  source (branch `1.21.x`), not from a stack trace (the server's own log was not read): when a chunk is saved, each
+  pipe or tube takes its share of what its network holds (`MechanicalPipe.takeShare`, `PressurizedTube.takeShare`);
+  the share was worked out a moment earlier, the network holds 1 or 2 mB less by then, and the pipe saves its share all
+  the same. Nothing is lost.
+- **Why it is not fixed:** 10.7.19.85 is the newest Mekanism for 1.21.1 (Modrinth, 2026-11-22) and there is no setting
+  for it. mekanism/Mekanism#7741, closed in 2023, was the large form of it.
+- **Built:** `HARMLESS_WHILE_STOPPING` in `apps/api/src/events/parse.ts` (`isHarmlessWhileStopping`). The recorder
+  writes `meta.stopping` on a WARN or ERROR it reads within 60 s after the server's stop line, with no start line
+  since (`STOPPING_MS`; a stop line read again from the backlog does not count). The announcer leaves an ERROR out
+  only when it is marked and on that list. In play the line is posted as before: there it can come from a bin, a
+  factory or the digital miner having lost count. It stays in the event log and on Activity.
+- **Checked:** `deploy/check.sh api` on docker-01v: typecheck, lint, 863 tests passed (12 skipped), with new cases in
+  `parse.test.ts`, `recorder.test.ts` and `discord-bot.test.ts`.
+- **Not seen on live:** it works from the next deploy of api, and the line has come twice in five weeks.
+- **The Wares warehouse loot errors** (docs/49, corrected): seven tables, not five, and no chest is without its loot,
+  because without Wares the warehouses are never built. They are still told at every start: Alex has not said to
+  leave them out.
+
+## Deployed: the held mods, the official TaCZ (2026-11-17, `main` `6f60987`, PR #121)
+
+- **Live:** PR #121 merged; images built; Alex redeployed in Dockhand (web and api started 13:44 UTC) and ran Build
+  (15:32) and Sync (15:33). Read at 15:35: web and api on `6f60987`, `/health` all ok, health's pack
+  `0.1.0+d3a83691`, the start of 15:33:26 loaded 154 files, the same list as `server-loaded.json` (test's start), none
+  missing, `dsw-quarry-pause-1.0.1.jar` among them (copied into live's `data/private-jars/` before the Build). The
+  change log entry `2026-11-17-guns-and-held-mods` was posted at 15:34 UTC. Web still reaches Authentik (the pin
+  survived the redeploy). The app is still 3.6.8.
+- **TaCZ's configs on live:** NeoForge "corrected" `tacz-server.toml`, `tacz_turrets-server.toml` and
+  `tacz-common.toml`, as on test; ours are kept (`DamageBaseMultiplier = 0.35`, `damagePlayers = false`).
+- **The health ERROR at 13:49** ("the site hands out d3a83691 but the server runs bcd16694") is the gap between the
+  redeploy and the Build, nearly two hours this time; it cleared at 15:34 ("well again"). The Wares warehouse loot
+  errors are the known ones (docs/49).
+- **Not tried in game on live:** an old gun firing, the gun smith table, a quarry pausing, voice chat.
+
+## The held mods updated, the official TaCZ (2026-11-17, on `dev` and test; deployed the same day, above)
 
 - **Alex:** "we probably should do them all" (the five held back on 2026-11-16), then, for TaCZ's 16 new guns, "No
   recipe for now, do the swap". Before that, live's player files and the backpacks' store were searched for the seven
@@ -9,7 +48,7 @@
 - **QuarryPlus 21.1.170** with **Quarry Pause 1.0.1**: both quarries' `serverTick`, their `storage` field and
   `MachineStorage.itemKeyCounts` read the same in 21.1.170 (javap of both jars), and `QuarryEntity.serverTick`'s code
   is identical; the range moved to `[21.1.170,21.1.171)`, `build.sh` pins 21.1.170 by sha512, jar sha512 `6a0f370d…`.
-  The jar is in the test stack's `private-jars`; **live's `data/private-jars/` needs it before the live Build.**
+  The jar is in the test stack's `private-jars` and, since 2026-11-17, live's.
 - **Simple Voice Chat 2.6.27** (beta): the app updates the Extras on every Play before the game starts (a report of
   2026-11-16 22:33 shows Sound Physics 1.5.2 fetched at Play), so a PC with an old Sound Physics gets 1.5.2 first.
 - **Streams Reflowing 2.17.5, Overhauled Village 3.6.4**: new land only.

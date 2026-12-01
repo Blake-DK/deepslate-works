@@ -29,8 +29,8 @@ Compose removes the old containers before these steps run, so a step that fails 
 not the old ones running. That is why only `init`, `db-prep` and `migrate` ever fail, and why nothing waits for a build
 or sync in api to finish: do not redeploy while Admin → Modpack shows one running.
 
-**The database** follows the newest PostgreSQL (`deploy/images/db`: pgautoupgrade). When the image is a new major, it
-copies the stopped data to `postgres-pre-upgrade/` (the newest two copies kept), upgrades in place and starts; about a
+**The database** is on PostgreSQL 18 (`deploy/images/db`: pgautoupgrade, pinned to a major, which changes only by a
+planned upgrade). When the image is a new major, it copies the stopped data to `postgres-pre-upgrade/` (the newest two copies kept), upgrades in place and starts; about a
 minute. It refuses data that was not shut down cleanly, or that it would not find, rather than start an empty database.
 It and `backups` follow `latest` only, never `IMAGE_TAG`: an upgraded data folder cannot be started by an older
 PostgreSQL, so rolling web and api back must not take the database with them.

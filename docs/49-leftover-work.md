@@ -22,12 +22,12 @@ Who it waits on: **Alex**, **planner**, **build** (the build session on docker-0
 3. The checks after the 2026-11-01 deploy, and the copper golem crash, which can happen again on any day.
 4. The clean-up of the move home, by 2026-12-06.
 
-## Season 1, opening Tue 1 December
+## Season 1, opening Tue 15 December
 
 | Item | What remains | Source | Waits on |
 |---|---|---|---|
-| The six decisions | The seal, the order, the worldgen freeze, radius 3,000, the snapshot copied at the opening, when the boss mods reach PCs. A recommendation stands for each. None is answered in docs/63. | docs/63 §6 | Alex |
-| The seal datapack | Empty structure tags so boss structures appear only in the Frontier. Not built: nothing of it is in `modpack/`. | docs/63 §3 | build, after decision 1 |
+| The six decisions | Closed: Alex took all six as recommended on 2026-12-01, and moved the opening to Tue 15 December 19:00 UK (end and finale unchanged). `s1.json`'s dates and the lint rule for an opening off the 1st are a brief of their own. | docs/63 §6 | — |
+| The seal datapack | Built on `dev` (`modpack/seal/s1/`, 2026-12-01): the datapack, the two mob configs, the jar guard, and `SEAL_OFF` for test. Not run on any server; the compose line and `TEST_SEAL_OFF` are Alex's to add. The runbook is docs/63 §7. | docs/63 §3, §7 | Alex, AMP host (§7) |
 | The Frontier on test | s1 back on test, pre-generate, the structure table, the snapshot before anyone enters. Not run. | docs/63 §2 | build, Alex |
 | The copy to live | The snapshot copied at the opening, with a backup first and Alex's yes. | docs/63 §2 | Alex, AMP host |
 | Season 1 code | Not built: the finale gate, the app's banner (W1.6; the site already sends the line), the W1.7 wipe, W1.8 `hall.update`, the T5 portal, `frontier.build`. Built: the guide's Season section (W1.11). | docs/34; docs/43 §3; docs/11, 2026-10-04 | planner, build |

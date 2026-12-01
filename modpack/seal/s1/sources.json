@@ -1,0 +1,13 @@
+{
+  "note": "docs/63 §3: the jars the seal's tag, structure and config names were read from. When the lock's file for one of these differs, read the tags again from the new jar and update datapack/, config/ and this file.",
+  "jars": {
+    "l_enders-cataclysm": {
+      "filename": "L_Ender's Cataclysm 1.21.1-3.33.jar",
+      "sha512": "289f6e8364a6e432f34803a47cff8381899a1df0fdc675170323b43fd1c09579b1320d8b4e0de5df65c609b738d450c13c89e240d6d79f607888da26b7724947"
+    },
+    "mowzies-mobs": {
+      "filename": "mowziesmobs-1.21.1-1.8.2-dsw.1.jar",
+      "sha512": "b66b6eb2736352945a1e18e8059be684a9039752ff0a04a91b8b840f89c3cddc54423e561a1ae453227a74a6753639b0e97d3444b6852d33b53ac51bc109ab4d"
+    }
+  }
+}

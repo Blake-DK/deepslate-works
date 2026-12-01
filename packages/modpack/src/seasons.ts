@@ -16,7 +16,7 @@ const RESOURCE = /^[a-z0-9_.-]{1,64}:[a-z0-9_./-]{1,64}$/;
 const TITLE = /^[^\[\]"\\\n\r]{2,60}$/;
 const when = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/, "a UTC time like 2026-11-04T19:00:00Z");
 
-const criterion = z.object({ trigger: z.string().regex(RESOURCE), conditions: z.record(z.unknown()).default({}) });
+const criterion = z.object({ trigger: z.string().regex(RESOURCE), conditions: z.record(z.string(), z.unknown()).default({}) });
 
 const boss = z.object({
   id: z.string().regex(ID),
@@ -43,7 +43,7 @@ const trial = z.object({
   hint: z.string().max(240).default(""),
   icon: z.string().regex(RESOURCE).default("minecraft:paper"),
   /** One criterion, or several by name (all of them needed), passed through to the advancement as written. */
-  criteria: z.union([criterion, z.record(criterion)]),
+  criteria: z.union([criterion, z.record(z.string(), criterion)]),
 });
 
 export const seasonSchema = z.object({
@@ -66,7 +66,7 @@ export const seasonSchema = z.object({
      * a portal's frame is built of. `igniter`: the one item that lights it. Both default to things nobody can get in
      * survival, so only an admin makes a portal; the one the mod builds on the far side uses the same frame.
      */
-    portal: z.object({ frame: z.string().regex(RESOURCE).default("minecraft:reinforced_deepslate"), igniter: z.string().regex(RESOURCE).default("minecraft:knowledge_book") }).default({}),
+    portal: z.object({ frame: z.string().regex(RESOURCE).default("minecraft:reinforced_deepslate"), igniter: z.string().regex(RESOURCE).default("minecraft:knowledge_book") }).prefault({}),
   }).optional(),
 });
 export type Season = z.infer<typeof seasonSchema>;
@@ -269,7 +269,7 @@ export async function loadSeasons(dir: string, vanillaFile?: string): Promise<{ 
   let vanillaItems: Set<string> | undefined;
   if (vanillaFile !== undefined) {
     try {
-      vanillaItems = new Set(Object.keys(z.object({ items: z.record(z.unknown()) }).parse(JSON.parse(await readFile(vanillaFile, "utf8"))).items));
+      vanillaItems = new Set(Object.keys(z.object({ items: z.record(z.string(), z.unknown()) }).parse(JSON.parse(await readFile(vanillaFile, "utf8"))).items));
     } catch (e) {
       issues.push({ season: "items", message: `${vanillaFile} cannot be read, so no item id was checked: ${e instanceof Error ? e.message : String(e)}` });
     }

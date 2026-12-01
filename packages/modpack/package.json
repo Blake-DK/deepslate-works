@@ -16,7 +16,7 @@
   "dependencies": {
     "archiver": "^7",
     "sharp": "^0.35",
-    "zod": "^3"
+    "zod": "^4"
   },
   "devDependencies": {
     "@types/node": "^22",
@@ -24,7 +24,7 @@
     "tsx": "^4",
     "typescript": "^5",
     "typescript-eslint": "^8",
-    "vitest": "^3",
+    "vitest": "^4",
     "@types/archiver": "^6"
   }
 }

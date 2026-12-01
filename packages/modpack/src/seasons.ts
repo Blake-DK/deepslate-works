@@ -1,6 +1,7 @@
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
+import { buildSeal } from "./seal";
 
 // docs/20 §4 and docs/34 §2, §3: one file per season in modpack/seasons/, and a build step that turns it into a
 // datapack (deepslate-season-<id>): an advancement per boss and per trial, a hidden "woke" advancement per boss,
@@ -534,7 +535,7 @@ export function shipNotice(env: NodeJS.ProcessEnv): string | null {
  * A season that is not in `ship` is not built there: the real one stays off the server until its opening day,
  * because a boss killed while its advancement exists cannot be earned again when the season starts (docs/34 §8).
  */
-export async function buildSeasons(paths: { seasons: string; dist: string; items?: string }, log: (s: string) => void, env: NodeJS.ProcessEnv = process.env): Promise<string[]> {
+export async function buildSeasons(paths: { seasons: string; dist: string; items?: string; seal?: string }, log: (s: string) => void, env: NodeJS.ProcessEnv = process.env): Promise<string[]> {
   const loaded = await loadSeasons(paths.seasons, paths.items);
   const { seasons, issues } = loaded;
   if (issues.length) throw new Error(`season files have errors:\n${issues.map((i) => `  ${i.season}: ${i.message}`).join("\n")}`);
@@ -543,11 +544,11 @@ export async function buildSeasons(paths: { seasons: string; dist: string; items
   if (unknown.length) throw new Error(`SEASONS_SHIP names ${unknown.join(", ")}, and there is no such season file`);
   const out = path.join(paths.dist, "server", "datapacks");
   await mkdir(out, { recursive: true });
-  // a season taken out of `ship` leaves dist/, so the next Sync does not carry it on
+  // a season taken out of `ship` leaves dist/, so the next Sync does not carry it on; a seal is made afresh below
   for (const name of await readdir(out)) {
-    const m = /^deepslate-(season|frontier)-(.+)$/.exec(name);
+    const m = /^deepslate-(season|frontier|seal)-(.+)$/.exec(name);
     if (!m) continue;
-    const wanted = index.ship.includes(m[2]!) || (m[1] === "frontier" && index.frontiers.includes(m[2]!));
+    const wanted = m[1] !== "seal" && (index.ship.includes(m[2]!) || (m[1] === "frontier" && index.frontiers.includes(m[2]!)));
     if (!wanted) await rm(path.join(out, name), { recursive: true, force: true });
   }
   const built: string[] = [];
@@ -570,6 +571,8 @@ export async function buildSeasons(paths: { seasons: string; dist: string; items
     await writeFrontierMap(s, paths.dist);
     log(`frontier datapack ${frontierPackName(s.id)} alone: ${s.frontier.dimension} on ${s.frontier.noise} (it counts from the server's next start)`);
   }
+  // docs/63 §3: a shipped season's seal, so its boss structures start nowhere new
+  if (paths.seal) await buildSeal({ seal: paths.seal, dist: paths.dist }, built, log, env);
   if (built.length === 0) log(`seasons: ${seasons.length} file(s) lint clean, none in "ship", no season datapack built`);
   return built;
 }

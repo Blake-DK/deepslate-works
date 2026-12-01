@@ -60,6 +60,8 @@ const schema = z.object({
   TEST_APP_TOKEN: z.string().optional(),
   // docs/42 T5: the seasons a test Build makes datapacks of, in place of index.json's `ship` ("s1" or "s1,sample")
   SEASONS_SHIP: z.string().regex(/^[a-z0-9_, ]{0,200}$/, "SEASONS_SHIP: season ids, separated by commas").optional(),
+  // docs/63 §2 step 5: 1 builds the shipped seasons without their seal (the Frontier's pre-generation). Test server only
+  SEAL_OFF: z.enum(["", "0", "1"]).optional(),
 });
 
 export type Env = Omit<z.infer<typeof schema>, "AMP_HOST"> & { AMP_HOST: string };

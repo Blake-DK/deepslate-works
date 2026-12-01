@@ -1,5 +1,42 @@
 # 11 · Status and handover
 
+## Season 1's seal, and the runbook for the Frontier (2026-12-01, on a PR to `dev`, not run anywhere)
+
+- **The planner's brief, on Alex's decisions of 2026-12-01:** docs/63 §6, all six as recommended; the opening moves to
+  Tue 15 December 2026, 19:00 UK (end and finale unchanged). `s1.json`'s dates are not touched here.
+- **Built:** `modpack/seal/s1/` and `packages/modpack/src/seal.ts`. The datapack `deepslate-seal-s1` empties
+  Cataclysm's eight `has_structure/*` biome tags, Mowzie's `has_structure/has_mowzie_structure`, Cataclysm's
+  `amethyst_crab_spawn`, `deeplings_spawn` and `koboleton_spawn`, and gives the amethyst nest's structure file
+  `"biomes": []` (its `spawn_overrides` kept, so existing nests keep their crabs). The configs are the test server's
+  own `mowziesmobs-common.toml` and `cataclysm-common.toml` with seven `dimensions` set to `deepslate:frontier_s1` and
+  `ignited_berserker_spawn_weight = 0`. Read from `L_Ender's Cataclysm 1.21.1-3.33.jar` and
+  `mowziesmobs-1.21.1-1.8.2-dsw.1.jar` (sha512 as in the lock, both checked), recorded in `sources.json`.
+- **How it ships:** `buildSeasons` adds it for each shipped season with a folder in `modpack/seal/`; every
+  `deepslate-seal-*` in `dist` is taken out first. Not shipped, nothing of it is built. **`SEAL_OFF`**: `1` leaves it
+  out on the test server only (TEST_MODE=1), the Build says so; elsewhere it is ignored, and said. api-test reads it
+  (`SEAL_OFF: ${TEST_SEAL_OFF:-}` in compose, default empty) and passes it to the Build only with TEST_MODE. The
+  compose line and `TEST_SEAL_OFF` are not in Dockhand: Alex's, on his go.
+- **The jar guard:** `modpack lint` and `tests/seal.test.ts` go red when the lock's Cataclysm or Mowzie's jar is not
+  the file in `sources.json` (checked both ways: green on the repo, red with one sha512 changed).
+- **Checked:** `deploy/check.sh modpack` (353 tests) and `api` (863 tests, 12 skipped), typecheck and lint clean. Real
+  `build server` runs in a capped container, seeded with test's built jars: ship none gives a `dist/server` identical,
+  file for file, to a build of `origin/dev` (pack `0.1.0+d3a83691`); ship `s1` adds the seal and the two configs (pack
+  `0.1.0+9bc9fdba`); TEST_MODE with `SEASONS_SHIP=s1 SEAL_OFF=1` has s1's jars and datapacks and no seal; `SEAL_OFF=1`
+  without TEST_MODE is the same tree as ship `s1`.
+- **Read on test and live (2026-12-01):** test's `level-name` is still `streamtest-potato`; the seed of test's `world`,
+  test's `streamtest-potato` and live's `world` is the same. Both servers load NeoForge **21.1.252**; the lock says
+  21.1.253. The freeze list's mods are the same versions on both and in the lock; Cataclysm, Mowzie's and Lionfish
+  are loaded on neither (s1 off). Test's `world/dimensions/deepslate/frontier_s1/` exists with no chunks (left from
+  s1's earlier time on test); the runbook moves it out first.
+- **Found in the jars:** `deeplings_spawn` also carries the Coral Golem; the frosted prison and cursed pyramid tags also carry
+  Cataclysm's smaller structures (the abandoned spire, temple and village; the desert village, site and temple), which
+  go with them; the Ignited Berserker spawns in Nether fortresses (`berserker_spawn` structure tag); Mowzie's spawning
+  mobs are seven (bluff, Elokosa, foliaath, grottol, lantern, naga, umvuthana). Sync never deletes a datapack or a
+  config from a server, so a seal once synced stays until it is moved by hand.
+- **Runbook:** docs/63 §7, for §2 steps 5 and 6. Not started: it waits on the planner's "go" after this PR.
+- **Not checked:** the seal on a running server (no structure generation, no spawn was tried); the AMP setting name
+  for the level; `neoforge entity list`'s filter in check 3 was not run.
+
 ## A Mekanism error at server stop is no longer told in the admin channel (2026-11-22, on `dev`, not deployed)
 
 - **Alex**, from the admin channel: "Stack size changed by a different amount (31994) than requested (31996)." Can it

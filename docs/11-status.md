@@ -33,6 +33,10 @@
   go with them; the Ignited Berserker spawns in Nether fortresses (`berserker_spawn` structure tag); Mowzie's spawning
   mobs are seven (bluff, Elokosa, foliaath, grottol, lantern, naga, umvuthana). Sync never deletes a datapack or a
   config from a server, so a seal once synced stays until it is moved by hand.
+- **Dependabot's five, folded into the same PR (Alex: "combine all the prs together"):** zod 4.6.6, vitest 4.1.11,
+  vite 7.3.8, cross-spawn 7.1.2, source-map-js 1.3.0; #128 to #132 closed. zod 4 needed four lines in modpack
+  (`z.record`'s key schema, `.prefault({})`, a symbol in an issue path) and two design tests take its new wording.
+  `deploy/check.sh` on all three packages passes; `modpack lint` and `build seasons` on the real files are unchanged.
 - **Runbook:** docs/63 §7, for §2 steps 5 and 6. Not started: it waits on the planner's "go" after this PR.
 - **Not checked:** the seal on a running server (no structure generation, no spawn was tried); the AMP setting name
   for the level; `neoforge entity list`'s filter in check 3 was not run.

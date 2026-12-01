@@ -1,10 +1,12 @@
-# deepslate-db: the database, always on the newest PostgreSQL. Built by CI (.github/workflows/ci.yml) from the repo root.
+# deepslate-db: the database, on PostgreSQL 18. Built by CI (.github/workflows/ci.yml) from the repo root.
 #
 # pgautoupgrade is the official postgres image with the older majors' binaries beside it: on start it sees data from an
 # older major, upgrades it with pg_upgrade --link, then starts. pre-upgrade.sh copies the data first (there is no way
-# back otherwise) and refuses data it would not find. Its `alpine` tag follows the newest major it can upgrade to; the
-# weekly CI run rebuilds this image so a redeploy picks it up.
-FROM pgautoupgrade/pgautoupgrade:alpine
+# back otherwise) and refuses data it would not find. The tag is pinned to a major: its `alpine` tag moved to 19 on
+# 2026-11-29, and the 19 image looks for the data only in 19/docker, so it would start an empty database next to the 18
+# data (pre-upgrade.sh refused, and the database stayed down). The weekly CI run still brings 18's minor releases. A new
+# major is a planned change, rehearsed on test after a dump, with pre-upgrade.sh taught where that image finds the data.
+FROM pgautoupgrade/pgautoupgrade:18-alpine
 
 COPY deploy/images/db/pre-upgrade.sh /usr/local/bin/deepslate-pre-upgrade.sh
 RUN chmod 755 /usr/local/bin/deepslate-pre-upgrade.sh

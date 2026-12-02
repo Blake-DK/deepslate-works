@@ -181,6 +181,8 @@ namespace DeepslateWorks
         static bool Eq(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);   // PowerShell's -eq
 
         // ---- the mod list ----------------------------------------------------------------------------------------
+        static string CouldntReach() => string.Format("Couldn't reach {0}. Check your internet, or ask Alex if the site is down.", Env.PortalUrl);
+
         /// <summary>The mod list; unauthorized = the sign-in expired (401). A 403 is the site's gate (Fail with its
         /// reason); anything else is "Couldn't reach" (Get-Manifest).</summary>
         public static object GetManifest(Run run, Wake wake, out bool unauthorized)
@@ -192,7 +194,7 @@ namespace DeepslateWorks
                 int code = (e as HttpError)?.Status ?? 0;
                 if (code == 401) { unauthorized = true; return null; }
                 if (code == 403) throw run.Fail(GateMessage(e, wake?.Refused));
-                throw run.Fail(string.Format("Couldn't reach {0}. Check your internet, or ask Alex if the site is down.", Env.PortalUrl));
+                throw run.Fail(CouldntReach());
             }
         }
 
@@ -208,7 +210,7 @@ namespace DeepslateWorks
             if (run.DryRun) { run.Note("(dry run) would open the browser to sign in"); throw run.Fail("(dry run) not signed in; the mod list needs a sign-in"); }
             object start;
             try { start = Http.PostJson(Env.PortalUrl + "/api/launcher/start", J.O("hostname", Environment.GetEnvironmentVariable("COMPUTERNAME")), 30); }
-            catch { throw run.Fail(string.Format("Couldn't reach {0}. Check your internet, or ask Alex if the site is down.", Env.PortalUrl)); }
+            catch { throw run.Fail(CouldntReach()); }
             var url = J.Str(start, "url");
             Show(run, string.Format("Your code is  {0}  - a browser window is opening. Sign in with Discord and press 'Yes, that's me'.", J.Str(start, "code")));
             Show(run, string.Format("If nothing opens, go to {0}", url));

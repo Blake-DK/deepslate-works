@@ -129,12 +129,7 @@ namespace DeepslateWorks
         }
 
         /// <summary>Get-Sha512: the file's SHA-512, lower-case hex.</summary>
-        public static string Sha512(string file)
-        {
-            using (var sha = SHA512.Create())
-            using (var fs = File.OpenRead(file))
-                return BitConverter.ToString(sha.ComputeHash(fs)).Replace("-", "").ToLowerInvariant();
-        }
+        public static string Sha512(string file) => Engine.Sha512Hex(file);
         static bool ShaIs(string file, string expected) => Extras_.Same(Sha512(file), expected);
 
         /// <summary>3.6.1 (item 5): how many of the extras that are on have every file in this game's folders, with the

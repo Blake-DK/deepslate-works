@@ -32,13 +32,35 @@
   - `Json.WriteFile` replaces in one step (`MoveOver`).
 - **Also:** the backups image is pinned to `postgres:18-alpine`, with the database's major; `can.ts` (used only by
   its own test), `adsPath`, `isRunning` and `LockInfo` are gone.
-- **Left as they are:** `DeepslateWorks.ps1` (until the last 1.x laptop is confirmed, as below), the TabTPS ping
-  patterns in `events/parse.ts`, and about 25 smaller findings that were not asked for.
+- **The smaller findings** (Alex: "fix them all"), a second commit:
+  - api: the logo save takes Build's and Sync's lock and a 3 MiB body; `routes/limited.ts` gives the file, installs,
+    builds, seasons, router, server, Discord test, modpack and branding routes a limit for each admin (120 reads or 20
+    actions a minute); the three "give the role the permission" messages say a Redeploy is needed (AMP fixes a
+    session's permissions at login); a backup job is checked even when its row could not be saved; an HTTP error of
+    `CurrentSessionHasPermission` is not read as a dead session; a role run asked for during a run runs once more;
+    `leftOut` survives a restart; link codes 30 days past their end are pruned; a poll's close and its news are one
+    transaction; the TabTPS patterns are out of `events/parse.ts`; the pre-generation's interval skips a tick while
+    one is in flight; `/modpack/server-mods?fresh=1` is gone (nothing asked for it).
+  - web: Build's or Sync's audit row is written when the admin's tab has gone (and the command runs to its end); a
+    vote's close is claimed first; three routes use `fromAnotherSite`; a poll card and Activity's live list follow
+    what the server sends; the guide leaves out sections tagged for `adminOnly` mods, for admins too; the render
+    distance on Getting started and /me is `mods.json`'s; one `timeAgo`; an ended season's scoreboard is the frozen one.
+  - the app: a download is tried three times (the window's own pictures once), and one that still fails says "A
+    download did not finish. Check your internet, then press Play again."; a full disk says so; Uninstall takes the
+    test game and its launcher profile too; two true copies of helpers are one.
+  - tooling: each Lock asks Modrinth afresh; a mod switched on in its own right is not given a season because season
+    mods need it; `backup-loop.sh` tries a failed first dump again; the designer's `kind` check; `make-icon.py` is gone.
+- **Left as they are, each for Alex to decide:** `DeepslateWorks.ps1` (until the last 1.x laptop is confirmed, as
+  below); the sign-in token in plain text (the 2.x bridge reads the same file); sums for Java and the NeoForge
+  installer (new manifest fields); the three images on `latest`; an admin taken out of the admins group keeping the
+  role until the next sign-in; api writing Sync's and Build's audit rows itself; the app reading the game's log on the
+  window's thread; the "latest report for each member" queries.
 - **Checked:** `deploy/check.sh` on docker-01v: typecheck, lint and the tests of all three packages, with new cases in
   `season.test.ts`, `private-jars.test.ts`, `builds.test.ts`, `sync-verify.test.ts`, `status.test.ts`,
-  `discord-feed.test.ts`, `next-url.test.ts` and `mod-url.test.ts`. The diff was reviewed a second time after the
-  fixes, and what that found is in.
-- **Not seen anywhere real:** none of it has run on test or live, and the app's part has not been compiled.
+  `discord-feed.test.ts`, `next-url.test.ts` and `mod-url.test.ts`; after the second commit modpack 356, api 871 (12
+  skipped) and web 724 tests passed. Each commit's diff was reviewed again after it was written, and what that found
+  is in. `installer.yml` built and tested the app's part of the first commit on the PR.
+- **Not seen anywhere real:** none of it has run on test or live.
 
 ## Season 1's seal, and the runbook for the Frontier (2026-12-01, on a PR to `dev`, not run anywhere)
 

@@ -96,8 +96,9 @@ export class BackupWatch {
       return job;
     }
     this.job = job;
-    await this.store.save(job);
+    // scheduled first: a job that could not be written down is still looked for, or it would wait for ever
     this.schedule();
+    await this.store.save(job).catch((e) => this.opts.log?.({ err: String(e) }, "backup: could not save the job"));
     return job;
   }
 

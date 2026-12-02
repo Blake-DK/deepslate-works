@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Net;
 using System.Text;
+using System.Threading;
 
 namespace DeepslateWorks
 {
@@ -109,8 +110,27 @@ namespace DeepslateWorks
             return string.IsNullOrWhiteSpace(t) ? null : Json.Parse(t);
         }
 
+        /// <summary>Tests: the pause between two tries of a download.</summary>
+        public static int RetryPauseMs = 2000;
+
         /// <summary>To outFile (overwritten). progress(done, total or -1) now and then.</summary>
-        public static void Download(string url, string outFile, int timeoutSec = 300, Action<long, long> progress = null)
+        public static void Download(string url, string outFile, int timeoutSec = 300, Action<long, long> progress = null, int tries = 3)
+        {
+            // One dropped connection or a busy server must not end a run: three tries in all, the half-written file
+            // removed in between. A plain no (4xx) is never asked again. The window's own pictures ask once (tries: 1).
+            for (int n = 1; ; n++)
+            {
+                try { DownloadOnce(url, outFile, timeoutSec, progress); return; }
+                catch (HttpError e) when (n < tries && (e.Status == 0 || e.Status >= 500))
+                {
+                    Log.Line(string.Format("download try {0} failed ({1}), trying again: {2}", n, e.Status, e.Message));
+                    Log.RemoveTemp(outFile);
+                    Thread.Sleep(RetryPauseMs);
+                }
+            }
+        }
+
+        static void DownloadOnce(string url, string outFile, int timeoutSec, Action<long, long> progress)
         {
             if (FakeDownload != null && FakeDownload(url, outFile)) return;
             var r = Make("GET", url, timeoutSec);
@@ -123,8 +143,12 @@ namespace DeepslateWorks
                     long total = resp.ContentLength, done = 0;
                     var buf = new byte[81920];
                     int n; var last = DateTime.MinValue;
-                    while ((n = src.Read(buf, 0, buf.Length)) > 0)
+                    while (true)
                     {
+                        // a connection cut part-way is the network's fault, not the disk's (a write that fails stays an IOException)
+                        try { n = src.Read(buf, 0, buf.Length); }
+                        catch (IOException e) { throw new HttpError(0, "", e.Message); }
+                        if (n <= 0) break;
                         dst.Write(buf, 0, n); done += n;
                         if (progress != null && (DateTime.UtcNow - last).TotalMilliseconds > 250) { last = DateTime.UtcNow; progress(done, total); }
                     }

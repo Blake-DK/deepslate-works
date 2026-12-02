@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireAdmin } from "../auth.js";
 import { db } from "../db.js";
 import { TEST_MODES } from "../shared/join-gate.js";
+import { READ_LIMIT, limited } from "./limited.js";
 
 // Install reports, read-only, for admins and for the VPS session (api.sh), which has no browser and does not read
 // the production database (Alex, 2026-10-03). The site's own view is Admin → People → Installs, which reads the
@@ -21,8 +22,12 @@ const list = z.object({
 
 const LOG_TAIL = 400; // lines; the whole log with ?full=1
 
-export function installRoutes(app: FastifyInstance) {
-  app.get("/installs", async (req, reply) => {
+export function installRoutes(root: FastifyInstance) {
+  limited(root, routes);
+}
+
+function routes(app: FastifyInstance) {
+  app.get("/installs", { config: { rateLimit: READ_LIMIT } }, async (req, reply) => {
     if (!(await requireAdmin(req, reply))) return;
     const q = list.safeParse(req.query ?? {});
     if (!q.success) return reply.code(400).send({ error: { code: "validation", message: q.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") } });
@@ -45,7 +50,7 @@ export function installRoutes(app: FastifyInstance) {
     return { reports: rows.map(({ user: u, ...r }) => ({ ...r, who: u?.displayName ?? null, mcUsername: u?.mcUsername ?? null })) };
   });
 
-  app.get("/installs/:id", async (req, reply) => {
+  app.get("/installs/:id", { config: { rateLimit: READ_LIMIT } }, async (req, reply) => {
     if (!(await requireAdmin(req, reply))) return;
     const id = z.string().regex(/^[a-z0-9]{8,40}$/).safeParse((req.params as { id?: string }).id);
     if (!id.success) return reply.code(400).send({ error: { code: "validation", message: "id" } });

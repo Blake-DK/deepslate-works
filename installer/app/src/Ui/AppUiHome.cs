@@ -452,7 +452,7 @@ namespace DeepslateWorks
                 try
                 {
                     tmp = System.IO.Path.GetTempFileName();
-                    Http.Download(url, tmp, 20);
+                    Http.Download(url, tmp, 20, tries: 1);
                     var bytes = File.ReadAllBytes(tmp);
                     d.BeginInvoke(new Action(() =>
                     {

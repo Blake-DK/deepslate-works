@@ -8,7 +8,7 @@ import { PlayerHead } from "@/components/server/player-head";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ukDayTime } from "@/lib/uk-time";
-import { names, type SeasonResult } from "@/shared/season";
+import { names, type ScoreRow, type SeasonResult } from "@/shared/season";
 
 export const metadata: Metadata = { title: "Season" };
 
@@ -70,7 +70,8 @@ async function Now() {
               <ul className="grid gap-3 sm:grid-cols-2" data-testid="season-trials">{page.trials.map((t) => <Entry key={t.id} e={t} />)}</ul>
             </section>
           )}
-          <Scoreboard page={page} />
+          {/* once ended, the frozen result: what Hall of fame shows, whatever happens to the rows afterwards */}
+          <Scoreboard board={page.result?.scoreboard ?? page.board} />
         </>
       )}
     </div>
@@ -127,17 +128,17 @@ function Entry({ e }: { e: LadderEntry }) {
   );
 }
 
-function Scoreboard({ page }: { page: SeasonPage }) {
+function Scoreboard({ board }: { board: Array<Omit<ScoreRow, "lastAt">> }) {
   return (
     <section className="space-y-2">
       <h2 className="text-xl font-semibold">Scoreboard</h2>
       <Card>
         <CardContent className="p-0">
-          {page.board.length === 0 ? (
+          {board.length === 0 ? (
             <p className="px-4 py-3 text-sm text-muted-foreground">No points yet. The first boss or trial puts a name here.</p>
           ) : (
             <ol className="divide-y" data-testid="season-board">
-              {page.board.map((r, i) => (
+              {board.map((r, i) => (
                 <li key={r.mcUuid} className="flex items-center gap-3 px-4 py-3">
                   <span className="w-6 text-right text-sm text-muted-foreground">{i + 1}</span>
                   <PlayerHead uuid={r.mcUuid} name={r.mcName} size={32} />

@@ -319,6 +319,7 @@ export class Pregen {
   private emptySince: number | null = null;
   private lastCommand = 0;
   private lastTick = 0;
+  private inFlight = 0; // ticks under way: the interval's is skipped meanwhile, as Limbo.tick does
   private lastSave = 0;
   private sleepTried = -60_000;
   private timer: NodeJS.Timeout | null = null;
@@ -359,7 +360,9 @@ export class Pregen {
         ? { ...loaded, what: loaded.what ?? "generate", mapAsked: loaded.mapAsked ?? null, mapStopped: loaded.mapStopped ?? false, purge: loaded.purge ?? false }
         : { mode: "off", area: loaded?.area ?? null, ...(loaded?.area && loaded.also?.length ? { also: loaded.also } : {}), ...(loaded?.mapStopped ? { mapStopped: true } : {}), ...(loaded?.area && loaded.mode === "off" && loaded.unhanded?.length ? { unhanded: loaded.unhanded } : {}) };
     this.lastTick = this.now();
-    this.timer = setInterval(() => void this.tick().catch((err) => this.log({ err: String(err) }, "pregen tick failed")), 10_000);
+    this.timer = setInterval(() => {
+      if (this.inFlight === 0) void this.tick().catch((err) => this.log({ err: String(err) }, "pregen tick failed"));
+    }, 10_000);
   }
 
   stop() {
@@ -421,7 +424,7 @@ export class Pregen {
         "sleep_permission",
         s.allowed === null
           ? `Not turned on: AMP could not be asked whether the portal may switch sleep mode off (${s.problem ?? "no answer"}).`
-          : `Not turned on: AMP does not let the portal switch sleep mode off, and without that the server is put to sleep in the middle of generating. In the instance's own panel, give the role of the user "webapp" the permission Settings → MinecraftModule → Limits → SleepMode (${SLEEP_PERMISSION}), then turn this on again.`,
+          : `Not turned on: AMP does not let the portal switch sleep mode off, and without that the server is put to sleep in the middle of generating. In the instance's own panel, give the role of the user "webapp" the permission Settings → MinecraftModule → Limits → SleepMode (${SLEEP_PERMISSION}). The portal sees a new permission only from its next start: Redeploy the stack, then turn this on again.`,
       );
     }
     const also = (input.also ?? []).filter((a) => worldOf(a) !== worldOf(input.area));
@@ -565,7 +568,17 @@ export class Pregen {
     return ok;
   }
 
+  /** Called directly (turnOn, tests) it always runs; only the interval steps aside for a tick that is under way. */
   async tick() {
+    this.inFlight++;
+    try {
+      return await this.round();
+    } finally {
+      this.inFlight--;
+    }
+  }
+
+  private async round() {
     const now = this.now();
     const dt = Math.max(0, Math.min(60_000, now - this.lastTick));
     this.lastTick = now;

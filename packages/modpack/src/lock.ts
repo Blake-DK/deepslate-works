@@ -3,7 +3,7 @@ import { createReadStream } from "node:fs";
 import { mkdir, stat } from "node:fs/promises";
 import path from "node:path";
 import type { Manifest, Mod } from "./schema";
-import { getProject, getVersion, getVersions, NotFound, type ModrinthVersion } from "./modrinth";
+import { clearModrinthCache, getProject, getVersion, getVersions, NotFound, type ModrinthVersion } from "./modrinth";
 import { fetchJar, sha512File } from "./download";
 import { modUrlProblem, privateUrl } from "./mod-url";
 import { jarChannels, sideFor, widenForDependents } from "./sides";
@@ -80,6 +80,7 @@ export async function resolveNeoForge(spec: string): Promise<string> {
 
 
 export async function buildLock(m: Manifest, opts: { configDir: string; onProgress?: (msg: string) => void; /** The NeoForge of the lock in hand: kept when the maven cannot be read. */ previousNeoForge?: string; /** modpack/resourcepack/, hashed into the pack. */ resourcepackDir?: string; /** 2.1.0: where jars are kept, so each can be looked into for network channels. */ jarCache?: string; /** docs/58: data/private-jars/, where a mod's private jar is read from. */ privateDir?: string; /** docs/58: the lock in hand, whose entry for a private jar is kept when the jar is not on this machine. */ previous?: Pick<LockFile, "files"> | null }): Promise<{ lock: LockFile; warnings: LockWarning[] }> {
+  clearModrinthCache();
   const warnings: LockWarning[] = [];
   const warn = (w: string) => warnings.push(w);
   const log = opts.onProgress ?? (() => {});
@@ -143,7 +144,7 @@ export async function buildLock(m: Manifest, opts: { configDir: string; onProgre
 
   const files = [...entries.values()].sort((a, b) => a.slug.localeCompare(b.slug));
   widenForDependents(files, warn);
-  seasonDependencies(files);
+  seasonDependencies(files, new Set(m.mods.filter((mod) => mod.enabled && !mod.season).map((mod) => mod.slug)));
   // deps.ts: what each jar declares it needs, read while the jars are at hand; null for one not on this machine
   const jars = opts.jarCache ? new Map<string, JarMods | null>() : null;
   if (opts.jarCache && jars) {
@@ -238,13 +239,15 @@ export function jarVersion(zip: Zip): string | null {
 /**
  * docs/44: a library pulled in only by one season's mods belongs to that season too, so it ships with them and not
  * without them. A season's file that something outside that season needs would leave the other without it: refused.
+ * `ownRight`: the slugs mods.json has enabled without a season; they are never given one.
  */
-export function seasonDependencies(files: LockEntry[]): void {
+export function seasonDependencies(files: LockEntry[], ownRight: ReadonlySet<string> = new Set()): void {
   const bySlug = new Map(files.map((f) => [f.slug, f]));
   for (let changed = true; changed; ) {
     changed = false;
     for (const f of files) {
-      if (f.season || f.requiredBy.length === 0) continue;
+      // a mod switched on in its own right stays in every season, whatever else comes to need it
+      if (f.season || f.requiredBy.length === 0 || ownRight.has(f.slug)) continue;
       const seasons = new Set(f.requiredBy.map((r) => bySlug.get(r)?.season ?? null));
       const [only] = [...seasons];
       if (seasons.size === 1 && only) {

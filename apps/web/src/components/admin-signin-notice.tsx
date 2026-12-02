@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { buttonClasses } from "@/components/ui/button";
-import { timeAgo } from "@/lib/utils";
+import { timeAgo } from "@/lib/series";
 import { signInNotice } from "@/server/auth/signin-notice";
 import { NOTICE_HOURS } from "@/server/auth/signin-notice-core";
 import { seenSignInNoticeAction } from "@/server/auth/signin-notice-actions";

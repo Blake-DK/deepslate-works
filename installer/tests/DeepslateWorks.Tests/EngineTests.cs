@@ -578,6 +578,50 @@ namespace DeepslateWorks.Tests
             Assert.Equal("The site said no (" + new string('y', 120) + ")", Engine.GateMessage(new HttpError(403, longBody, "x"), null));
         }
 
+        [Fact] public void A_download_that_drops_is_tried_three_times_and_a_plain_no_once()
+        {
+            using (var s = new Scratch())
+            {
+                var f = s.P("x.bin");
+                int calls = 0;
+                Http.FakeDownload = (url, o) =>
+                {
+                    Assert.False(File.Exists(o));   // the half-written file of the last try is gone
+                    calls++;
+                    if (calls < 3) { File.WriteAllText(o, "half"); throw new HttpError(calls == 1 ? 0 : 503, "", "cut"); }
+                    File.WriteAllText(o, "whole"); return true;
+                };
+                Http.Download("https://cdn.modrinth.com/x.bin", f);
+                Assert.Equal(3, calls);
+                Assert.Equal("whole", File.ReadAllText(f));
+
+                calls = 0;
+                Http.FakeDownload = (url, o) => { calls++; throw new HttpError(0, "", "cut"); };
+                Assert.Equal(0, Assert.Throws<HttpError>(() => Http.Download("https://cdn.modrinth.com/x.bin", f)).Status);
+                Assert.Equal(3, calls);
+
+                calls = 0;
+                Http.FakeDownload = (url, o) => { calls++; throw new HttpError(404, "", "not there"); };
+                Assert.Throws<HttpError>(() => Http.Download("https://cdn.modrinth.com/x.bin", f));
+                Assert.Equal(1, calls);
+            }
+        }
+
+        [Fact] public void What_a_step_that_threw_says()
+        {
+            using (var s = new Scratch())
+            {
+                Assert.Equal("A download did not finish. Check your internet, then press Play again.", Engine.FailText(new HttpError(0, "", "cut")));
+                Assert.Equal("A download did not finish. Check your internet, then press Play again.", Engine.FailText(new HttpError(502, "", "x")));
+                Assert.Equal("This PC's disk is full. Free up some space, then press Play again.", Engine.FailText(new IOException("There is not enough space on the disk.", unchecked((int)0x80070070))));
+                Assert.Equal("This PC's disk is full. Free up some space, then press Play again.", Engine.FailText(new IOException("The disk is full.", unchecked((int)0x80070027))));
+                var other = "Something went wrong. Press Send to Alex on the Log tab and he'll sort it.";
+                Assert.Equal(other, Engine.FailText(new HttpError(404, "", "x")));
+                Assert.Equal(other, Engine.FailText(new IOException("in use")));
+                Assert.Equal(other, Engine.FailText(new Exception("boom")));
+            }
+        }
+
         [Fact] public void Manifest_answers()
         {
             using (var s = new Scratch())

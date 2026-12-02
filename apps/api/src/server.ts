@@ -108,7 +108,6 @@ export function buildServer(env: Env, amp?: Amp, deps: { build?: typeof runBuild
   serverMods.start(tail);
   app.get("/modpack/server-mods", async (req, reply) => {
     if (!(await requireAdmin(req, reply))) return;
-    if ((req.query as { fresh?: string }).fresh === "1") await serverMods.capture();
     return (await db.setting.findUnique({ where: { key: SERVER_MODS_KEY } }))?.value ?? null;
   });
   // Alex, 2026-10-14: after Sync, whether the server came back with every mod (routes/verify.ts, rate-limited)

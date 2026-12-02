@@ -2,6 +2,8 @@
 // report carries the version that ran; a report from before installers said so is stored as "unknown" and
 // counts as out of date. Pure, so it is tested.
 
+import { olderThan } from "@/shared/join-gate";
+
 export const UNKNOWN_INSTALLER = "unknown";
 
 const VERSION = /^\d{1,4}(\.\d{1,4}){1,3}$/; // the shape DeepslateWorks.ps1 stamps ($InstallerVersion)
@@ -29,9 +31,8 @@ export function compareVersions(a: string, b: string): number | null {
  * does not check out) nothing is called out of date: there is nothing better to send anyone to.
  */
 export function isOutdated(version: string | null | undefined, current: string | null | undefined): boolean {
-  if (!current || !VERSION.test(current)) return false;
-  const c = compareVersions(reportedVersion(version), current);
-  return c === null || c < 0;
+  // the door's own comparison (shared/join-gate.ts), so the badge and the door never disagree
+  return current ? olderThan(reportedVersion(version), current) : false;
 }
 
 /**

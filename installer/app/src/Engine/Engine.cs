@@ -55,7 +55,7 @@ namespace DeepslateWorks
             catch (Exception e) when (!IsControl(e))
             {
                 Log.Line(e.ToString());
-                throw run.Fail("Something went wrong. Press Send to Alex on the Log tab and he'll sort it.");
+                throw run.Fail(FailText(e));
             }
             finally
             {
@@ -64,6 +64,17 @@ namespace DeepslateWorks
                 LogBundle.Closed();   // reported, or not to be (a self-update's hand-off, a question waiting): never "unfinished"
                 ExitLock(ref mutex);
             }
+        }
+
+        /// <summary>What the person reads when a step threw. Two of them they can put right themselves: no connection
+        /// (after Http.Download's tries) and a full disk (Windows' ERROR_DISK_FULL and ERROR_HANDLE_DISK_FULL).</summary>
+        public static string FailText(Exception e)
+        {
+            // a download from anywhere (the site, Modrinth, Java, NeoForge), after its three tries
+            if (e is HttpError h && (h.Status == 0 || h.Status >= 500)) return "A download did not finish. Check your internet, then press Play again.";
+            int win = e is IOException ? e.HResult & 0xFFFF : 0;
+            if (win == 0x70 || win == 0x27) return "This PC's disk is full. Free up some space, then press Play again.";
+            return "Something went wrong. Press Send to Alex on the Log tab and he'll sort it.";
         }
 
         static string Steps(Run run, ref Mutex mutex)

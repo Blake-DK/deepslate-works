@@ -10,6 +10,7 @@ import { readPress, voteComponents, votedText } from "../src/discord/votes.js";
 import { castVote, type VoteStore } from "../src/shared/polls.js";
 import { Announcer, type FeedState, type FeedStore, type PostRow, type VotePoster } from "../src/discord/announcer.js";
 import { Webhook } from "../src/discord/webhook.js";
+import { readState } from "../src/discord/store.js";
 import type { FeedEvent, PollView, Switches } from "../src/discord/lines.js";
 import { REAL } from "./fixtures/discord-events.js";
 
@@ -656,6 +657,16 @@ describe("the admin channel picked on the card (Alex, 2026-10-02)", () => {
     expect(sent.join("\n")).not.toContain("oldmod");
     expect(t.state()?.leftOut).toMatchObject({ count: 2 });
     expect((await t.a.overview()).leftOut).toMatchObject({ count: 2 });
+  });
+
+  it("the count of lines left out is read back after a restart of api, when it is a count", () => {
+    const kept = { cursor: "12", hash: "h", refused: {}, log: [] };
+    const leftOut = { count: 2, since: "2026-10-10T18:00:00.000Z", last: "2026-10-10T18:05:00.000Z" };
+    expect(readState({ ...kept, leftOut })).toEqual({ ...kept, leftOut });
+    expect(readState(kept)).toEqual(kept);
+    expect(readState({ ...kept, leftOut: { count: "2" } })).toEqual(kept);
+    expect(readState({ ...kept, leftOut: "many" })).toEqual(kept);
+    expect(readState(null)).toBeNull();
   });
 
   it("without a list of loaded mods (no start captured yet) such a line is posted as before", async () => {

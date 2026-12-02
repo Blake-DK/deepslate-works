@@ -53,7 +53,7 @@ until_next() {
 
 if [ "${ONCE:-0}" = 1 ]; then dump; exit $?; fi
 
-[ -e "$BACKUP_DIR/deepslate-$(date -u +%F).sql.gz" ] || dump || sleep "$RETRY_S"
+[ -e "$BACKUP_DIR/deepslate-$(date -u +%F).sql.gz" ] || until dump; do sleep "$RETRY_S"; done
 while true; do
   sleep "$(until_next)"
   until dump; do sleep "$RETRY_S"; done

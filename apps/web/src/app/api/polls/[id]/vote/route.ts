@@ -3,6 +3,7 @@ import { bearer, userFromLauncherToken } from "@/server/launcher";
 import { RateLimiter } from "@/server/auth/rate-limit";
 import { answerPoll, forClient } from "@/server/polls";
 import { readJson, readJsonError } from "@/server/read-json";
+import { fromAnotherSite } from "@/server/same-origin";
 
 export const dynamic = "force-dynamic";
 
@@ -17,12 +18,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const token = bearer(req);
   const user = token ? await userFromLauncherToken(token) : await loadCurrentUser();
   if (!user) return Response.json({ error: { code: "unauthorized", message: "Sign in first" } }, { status: 401 });
-  if (!token) {
-    // with a cookie, only from this site's own pages
-    const origin = req.headers.get("origin");
-    const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
-    if (origin && host && new URL(origin).host !== host) return Response.json({ error: { code: "forbidden", message: "same-site only" } }, { status: 403 });
-  }
+  // with a cookie, only from this site's own pages
+  if (!token && fromAnotherSite(req)) return Response.json({ error: { code: "forbidden", message: "same-site only" } }, { status: 403 });
   if (!limiter.allow(user.id)) return Response.json({ error: { code: "rate_limited", message: "Too many votes in a row. Wait a few minutes." } }, { status: 429 });
   const read = await readJson(req);
   if (!read.ok) return readJsonError(read);

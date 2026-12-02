@@ -18,7 +18,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ cmd: st
   const stream = new ReadableStream({
     async start(controller) {
       let failed = false;
-      const send = (line: string) => controller.enqueue(enc.encode(`data: ${line.replace(/\n/g, " ")}\n\n`));
+      // the admin's tab may go away mid-run: the command still runs to its end and its audit line is written
+      let gone = false;
+      const send = (line: string) => {
+        if (gone) return;
+        try {
+          controller.enqueue(enc.encode(`data: ${line.replace(/\n/g, " ")}\n\n`));
+        } catch {
+          gone = true;
+        }
+      };
       // a sync is silent for up to 15 minutes while rsync and the restart run: keep the response alive meanwhile
       const stopPing = keepAlive((chunk) => controller.enqueue(chunk));
       try {
@@ -31,7 +40,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ cmd: st
         send(failed ? "event: failed" : "event: done");
       } finally {
         stopPing();
-        controller.close();
+        try {
+          controller.close();
+        } catch {}
       }
     },
   });

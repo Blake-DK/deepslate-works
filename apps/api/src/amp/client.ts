@@ -54,7 +54,10 @@ export interface Amp {
 
 type Opts = { url: string; username: string; password: string; instanceId: string; timeoutMs?: number };
 
+// Only what AMP said, never the path: "Core/CurrentSessionHasPermission" has "Session" in it, and any HTTP error
+// from that call used to throw the session away.
 const UNAUTHORIZED = /unauthori[sz]ed|session/i;
+const HTTP_ERROR = /^AMP \S+ -> HTTP \d+$/;
 
 /**
  * What AMP answers, with HTTP 200, to a session it no longer knows (after ADS has been restarted, say):
@@ -163,7 +166,7 @@ export class AmpClient implements Amp {
       answer = await this.postChecked<T>(path, params, used);
       if (!sessionGone(answer)) return { answer, session };
     } catch (e) {
-      if (e instanceof AmpInstanceUnavailable || !(e instanceof Error) || !UNAUTHORIZED.test(e.message)) throw e;
+      if (e instanceof AmpInstanceUnavailable || !(e instanceof Error) || HTTP_ERROR.test(e.message) || !UNAUTHORIZED.test(e.message)) throw e;
     }
     // expired, or AMP has forgotten it; one retry. If another caller has logged in again meanwhile, that session is used.
     if (this.sessionId === used) this.sessionId = null;

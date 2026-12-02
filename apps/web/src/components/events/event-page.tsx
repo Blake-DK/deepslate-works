@@ -79,5 +79,5 @@ export function EventPage({ base, admin, filter, rows, more, newest }: { base: s
     </div>
   );
   // New rows belong on top of the newest page; an Older page stays as it is.
-  return firstPage ? <LiveTail query={query} after={newest} scope={admin ? "admin" : "player"}>{page}</LiveTail> : page;
+  return firstPage ? <LiveTail key={query} query={query} after={newest} scope={admin ? "admin" : "player"}>{page}</LiveTail> : page;
 }

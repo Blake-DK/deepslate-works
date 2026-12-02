@@ -467,6 +467,17 @@ export const CHANGES: Change[] = [
       "Press Play to update.",
     ],
   },
+  {
+    // The review of the whole repository (docs/11, 2026-12-02): what a player can see of it. Site only, so `live`
+    // goes on once the deploy's live check has passed.
+    id: "2026-12-02-site-fixes",
+    date: "2026-12-02",
+    lines: [
+      "If a page can't be shown for a moment, it now says \"Something went wrong\" with a Try again button instead of a bare error page.",
+      "Activity: picking a filter, Deaths say, no longer leaves the newest lines of the old filter on top of the list.",
+      "A poll on Home now changes by itself when it is edited or closed. No reload needed.",
+    ],
+  },
 ];
 
 export const CHANGELOG_TITLE = "Change log";

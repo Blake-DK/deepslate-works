@@ -203,7 +203,6 @@ export function isMapChatter(text: string): boolean {
   return message.trim() === "" || parseMapLine(message) !== null;
 }
 
-/** What a round of `pingall` prints. Read for the numbers, then kept out of the console page: it comes every 15 s. */
 /** A whole player as `data get entity` prints it: long, and for the inventory editor, not for the console page. */
 export function isEntityDump(text: string): boolean {
   return / has the following entity data: \{/.test(text);

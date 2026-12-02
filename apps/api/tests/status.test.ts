@@ -141,6 +141,16 @@ describe("RestartSchedule", () => {
     expect(sent).not.toContain("Core.Restart");
     expect(sent.at(-1)).toBe("say The restart has been called off.");
     expect(await s.cancel("admin1")).toBe(false);
+
+    // a server that is no longer running when the time comes is left alone
+    let up = true;
+    const s2 = new RestartSchedule(amp, () => ctx, noLog, undefined, () => up);
+    sent.length = 0;
+    s2.schedule(1, "admin1");
+    up = false;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sent).not.toContain("Core.Restart");
+    expect(s2.current).toBeNull();
     vi.doUnmock("../src/audit.js");
   });
 });

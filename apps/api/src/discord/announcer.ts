@@ -94,6 +94,8 @@ const RUN_MS = 5 * 60_000; // deaths of one player closer together than this are
 const EDIT_GAP_MS = 60_000; // a vote's count is edited at most once a minute
 const BACK_MS = 30 * 60_000; // "The server is back." only after a down line of ours this recent
 const PROBLEM_REPEAT_MS = 6 * 60 * 60_000;
+/** The same line of a watch (meta.health) again: a link that flaps is told once in this long, not at every flap. */
+const HEALTH_REPEAT_MS = 15 * 60_000;
 const PROBLEMS_PER_HOUR = 10;
 
 type Outcome = { ok: true; id: string; channelId: string } | { ok: false; retry: boolean; gone?: boolean };
@@ -500,11 +502,11 @@ export class Announcer {
         const t = now.getTime();
         const seen = this.problems.get(e.message);
         this.problemTimes = this.problemTimes.filter((x) => t - x < 60 * 60_000);
-        // the health watch's own lines (meta.health) are never crowded out by the game's errors of the same hour
+        // the watches' own lines (meta.health) are written once per outage already: a second outage the same day is
+        // told too, in the same words (a link that flaps, once in HEALTH_REPEAT_MS), and they are never crowded out by
+        // the game's errors of the same hour
         const health = Boolean(metaOf(e).health);
-        // the sign-in watch says it once per run of failures already, so a second outage the same day is told too
-        const once = metaOf(e).health === "signin";
-        if ((!once && seen !== undefined && t - seen < PROBLEM_REPEAT_MS) ||(!health && this.problemTimes.length >= PROBLEMS_PER_HOUR)) return true;
+        if ((seen !== undefined && t - seen < (health ? HEALTH_REPEAT_MS : PROBLEM_REPEAT_MS)) || (!health && this.problemTimes.length >= PROBLEMS_PER_HOUR)) return true;
         const r = await this.send(e, 0, "admin", "problem", asServer(brand, problemText(e.message, 1)));
         if (r.ok) {
           this.problems.set(e.message, t);
@@ -516,7 +518,11 @@ export class Announcer {
         // the health watch's "well again" (status/health-watch.ts, signin-watch.ts), once per recovery; other WARN
         // lines stay in the event log only
         if (!metaOf(e).health || !sw.problems || !this.canAdmin()) return true;
-        return ok(await this.send(e, 0, "admin", "recovered", asServer(brand, escapeText(e.message))));
+        const told = this.problems.get(e.message);
+        if (told !== undefined && now.getTime() - told < HEALTH_REPEAT_MS) return true;
+        const r = await this.send(e, 0, "admin", "recovered", asServer(brand, escapeText(e.message)));
+        if (r.ok) this.problems.set(e.message, now.getTime());
+        return ok(r);
       }
       case "LINK": {
         if (actionOf(e) !== "link.bind" || resultOf(e) !== "OK" || !sw.firstJoin || !e.actor) return true;

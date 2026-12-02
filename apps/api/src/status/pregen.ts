@@ -320,6 +320,7 @@ export class Pregen {
   private lastCommand = 0;
   private lastTick = 0;
   private lastSave = 0;
+  private sleepTried = -60_000;
   private timer: NodeJS.Timeout | null = null;
   readonly map: MapWatch;
   private readonly tps: () => number | null;
@@ -611,9 +612,14 @@ export class Pregen {
       else if (s.on === true && s.allowed === true && (await this.setSleep(false))) this.plan = { ...this.plan, sleepWas: true };
       if (this.plan.sleepWas !== null) await this.store.save(this.plan);
     } else if (!isDue && this.plan.sleepWas !== null) {
-      await this.setSleep(this.plan.sleepWas);
-      this.plan = { ...this.plan, sleepWas: null };
-      await this.store.save(this.plan);
+      // docs/31 B-42: forgotten only once AMP has taken it; a call that failed is tried again, once a minute
+      if (now - this.sleepTried >= 60_000) {
+        this.sleepTried = now;
+        if (await this.setSleep(this.plan.sleepWas)) {
+          this.plan = { ...this.plan, sleepWas: null };
+          await this.store.save(this.plan);
+        }
+      }
     }
     if (now - this.lastSave >= 60_000) {
       this.lastSave = now;

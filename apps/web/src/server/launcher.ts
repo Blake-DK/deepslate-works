@@ -29,8 +29,12 @@ export async function pollLauncherAuth(pollToken: string): Promise<{ status: "pe
   }
   if (row.status !== "approved" || !row.userId) return { status: row.status as "pending" | "denied" | "expired" };
   if (row.tokenHash) return { status: "approved" }; // token already handed out once; the script keeps it
+  // The ten minutes hold for collecting it too: an approval the app never came back for is not good for ever.
+  if (row.expiresAt.getTime() < Date.now()) return { status: "expired" };
   const token = randomBytes(32).toString("base64url");
-  await db.launcherAuth.update({ where: { code: row.code }, data: { tokenHash: hash(token), expiresAt: new Date(Date.now() + TOKEN_LIFETIME_MS), pollToken: `used:${row.code}:${randomBytes(8).toString("hex")}` } });
+  // handed out once: of two polls arriving together, only the one whose write lands gets a token
+  const won = await db.launcherAuth.updateMany({ where: { code: row.code, tokenHash: null }, data: { tokenHash: hash(token), expiresAt: new Date(Date.now() + TOKEN_LIFETIME_MS), pollToken: `used:${row.code}:${randomBytes(8).toString("hex")}` } });
+  if (won.count !== 1) return { status: "approved" };
   return { status: "approved", launcherToken: token, displayName: row.user?.displayName };
 }
 
@@ -41,7 +45,7 @@ export async function approveLauncherAuth(code: string, userId: string, approve:
   if (row && approve && row.status === "approved" && row.userId === userId) return "ok";
   if (row && !approve && row.status === "denied") return "denied";
   if (!row || row.status !== "pending" || row.expiresAt.getTime() < Date.now()) return "gone";
-  await db.launcherAuth.update({ where: { code }, data: approve ? { status: "approved", userId, approvedAt: new Date() } : { status: "denied" } });
+  await db.launcherAuth.update({ where: { code }, data: approve ? { status: "approved", userId, approvedAt: new Date(), expiresAt: new Date(Date.now() + APPROVAL_WINDOW_MS) } : { status: "denied" } });
   return approve ? "ok" : "denied";
 }
 

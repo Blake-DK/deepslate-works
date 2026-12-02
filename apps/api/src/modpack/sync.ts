@@ -37,9 +37,12 @@ export function afterSync(stateCode: number | null | undefined, modsChanged: boo
   return "leave";
 }
 
+/** The not-loaded files the last owed restart (or start) was sent for; in memory, so once more after api restarts. */
+let restartedFor = "";
+
 export type SyncResult = { ok: boolean; lines: string[]; restarted: boolean; dryRun: boolean; modsChanged?: boolean; /** When Core.Restart was sent: the check waits for a start after it. */ restartedAt?: string };
 
-export async function syncServer(env: Env, amp: Amp, opts: { dryRun?: boolean; beforeRestart?: () => Promise<unknown> } = {}): Promise<SyncResult> {
+export async function syncServer(env: Env, amp: Amp, opts: { dryRun?: boolean; beforeRestart?: () => Promise<unknown>; /** Of these jars, the ones the server's last start did not load. */ notLoaded?: (jars: string[]) => Promise<string[]> } = {}): Promise<SyncResult> {
   const dryRun = Boolean(opts.dryRun);
   const lines: string[] = [];
   try {
@@ -48,6 +51,9 @@ export async function syncServer(env: Env, amp: Amp, opts: { dryRun?: boolean; b
   } catch {
     return { ok: false, lines: ["dist/server/mods not found: run Build first"], restarted: false, dryRun };
   }
+  // Build takes PACK_VERSION away when it starts and writes it when it is done: without it, mods/ may hold two
+  // versions of one mod, and the server would not start on them.
+  if (!(await stat(path.join(DIST_SERVER, "PACK_VERSION")).catch(() => null))) return { ok: false, lines: ["The last Build did not finish: run Build again, then Sync"], restarted: false, dryRun };
   const ssh = sshCommand(env.DEPLOY_KEY_PATH, 10);
   const target = env.RSYNC_TARGET.endsWith(":") ? env.RSYNC_TARGET : `${env.RSYNC_TARGET}:`;
   // 1. mods: replaced wholesale (--delete), dry run first to learn whether anything changes
@@ -58,8 +64,15 @@ export async function syncServer(env: Env, amp: Amp, opts: { dryRun?: boolean; b
   // what the dry run found, which is also what decides the restart; a new version of a mod reads as "updated", not as
   // one jar removed and another added
   lines.push(...jarChangeLines(jarChanges(changes)));
+  // docs/31 B-13: a Sync that copied the mods and failed before its restart: this one finds nothing to copy, and the
+  // server still runs the old jars. The restart is owed all the same, once: a file the server still has not loaded
+  // after that restart is a fault to look at, not a reason to restart at every Sync.
+  const owed = modsChanged || !opts.notLoaded ? [] : await readdir(path.join(DIST_SERVER, "mods")).then(opts.notLoaded).catch(() => []);
+  const owedList = owed.join("|");
+  const restartOwed = owed.length > 0 && owedList !== restartedFor;
+  if (owed.length) lines.push(`${owed.length} mod file(s) are in place but the server has not loaded them (${owed.slice(0, 3).join(", ")}${owed.length > 3 ? ", …" : ""})${restartOwed ? "" : ": still not after a restart, look at the server's log"}`);
   if (dryRun) {
-    lines.push(modsChanged ? "dry run: nothing written; a real sync would restart the server" : "dry run: nothing to do");
+    lines.push(modsChanged || restartOwed ? "dry run: nothing written; a real sync would restart the server" : "dry run: nothing to do");
     return { ok: true, lines, restarted: false, dryRun };
   }
   const real = await run("rsync", ["-rlt", "--delete", "--itemize-changes", "-e", ssh, `${DIST_SERVER}/mods/`, `${target}mods/`], 900_000);
@@ -101,26 +114,28 @@ export async function syncServer(env: Env, amp: Amp, opts: { dryRun?: boolean; b
   //    one is woken to load them, and the test server is always left running; live, stopped on purpose, stays stopped
   const testMode = env.TEST_MODE === "1";
   const code = env.AMP_MOCK === "1" ? 20 : await amp.getStatus().then((s) => s.stateCode ?? null).catch(() => null);
-  const next = afterSync(code, modsChanged, testMode);
+  const toLoad = modsChanged || restartOwed;
+  const next = afterSync(code, toLoad, testMode);
   if (next === "leave") {
     if (code === 20) lines.push("mods unchanged: the server keeps running, no restart");
     else if (code === 45 || code === 50) lines.push("mods unchanged and the server is asleep: it stays asleep");
-    else if (code === 0) lines.push(`the server is stopped: not started, as live is only ever stopped on purpose; ${modsChanged ? "it loads the new mods at its next start" : "the mods are up to date"} (Admin → Server → Start)`);
+    else if (code === 0) lines.push(`the server is stopped: not started, as live is only ever stopped on purpose; ${toLoad ? "it loads the new mods at its next start" : "the mods are up to date"} (Admin → Server → Start)`);
     else lines.push(`the server is ${AMP_STATE[code ?? -1] ?? "in an unknown state"} (AMP state ${code ?? "unknown"}): not restarted or started; every start is checked for missing mods`);
-    return { ok: true, lines, restarted: false, dryRun, modsChanged };
+    return { ok: true, lines, restarted: false, dryRun, modsChanged: toLoad };
   }
   if (env.AMP_MOCK === "1") {
     lines.push(`AMP_MOCK=1: would ${next} the server`);
-    return { ok: true, lines, restarted: true, dryRun, modsChanged };
+    return { ok: true, lines, restarted: true, dryRun, modsChanged: toLoad };
   }
   const restartedAt = new Date().toISOString();
+  if (restartOwed) restartedFor = owedList;
   if (next === "restart") {
     await opts.beforeRestart?.().catch(() => undefined); // a running pre-generation is paused and saved first
     await amp.call("Core", "Restart");
     lines.push("restarting the server to load the new mods…");
   } else {
     await amp.call("Core", "Start");
-    lines.push(modsChanged ? `starting the server (it was ${code === 0 ? "stopped" : "asleep"}) to load the new mods…` : `starting the test server (it was ${code === 0 ? "stopped" : "asleep"}), so it runs the pack as it is…`);
+    lines.push(toLoad ? `starting the server (it was ${code === 0 ? "stopped" : "asleep"}) to load the new mods…` : `starting the test server (it was ${code === 0 ? "stopped" : "asleep"}), so it runs the pack as it is…`);
   }
-  return { ok: true, lines, restarted: true, dryRun, modsChanged, restartedAt };
+  return { ok: true, lines, restarted: true, dryRun, modsChanged: toLoad, restartedAt };
 }

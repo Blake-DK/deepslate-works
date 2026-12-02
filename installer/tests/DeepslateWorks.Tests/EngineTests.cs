@@ -387,6 +387,22 @@ namespace DeepslateWorks.Tests
                 Engine.ExtractZip(zip, gd);
                 Assert.Equal("new", File.ReadAllText(Path.Combine(gd, "config", "a.toml")));
                 Assert.Equal("b", File.ReadAllText(Path.Combine(gd, "config", "sub", "b.toml")));
+
+                // as the pack's settings are unpacked: only config\ and resourcepacks\, so never a jar into mods\
+                var bad = s.P("bad.zip");
+                using (var z = System.IO.Compression.ZipFile.Open(bad, System.IO.Compression.ZipArchiveMode.Create))
+                {
+                    using (var w = new StreamWriter(z.CreateEntry("mods/x.jar").Open())) w.Write("x");
+                    using (var w = new StreamWriter(z.CreateEntry("config/../mods/y.jar").Open())) w.Write("y");
+                    using (var w = new StreamWriter(z.CreateEntry("configs.txt").Open())) w.Write("z");
+                    using (var w = new StreamWriter(z.CreateEntry("resourcepacks/p.zip").Open())) w.Write("p");
+                    using (var w = new StreamWriter(z.CreateEntry("config/a.toml").Open())) w.Write("newer");
+                }
+                Engine.ExtractZip(bad, gd, "config", "resourcepacks");
+                Assert.False(Directory.Exists(Path.Combine(gd, "mods")));
+                Assert.False(File.Exists(Path.Combine(gd, "configs.txt")));
+                Assert.Equal("p", File.ReadAllText(Path.Combine(gd, "resourcepacks", "p.zip")));
+                Assert.Equal("newer", File.ReadAllText(Path.Combine(gd, "config", "a.toml")));
             }
         }
     }
@@ -440,6 +456,8 @@ namespace DeepslateWorks.Tests
                 var jreBin = Path.Combine(jre, "jdk-21.0.4+7-jre", "bin");
                 Directory.CreateDirectory(jreBin);
                 File.WriteAllText(Path.Combine(jreBin, "java.exe"), "stand-in");
+                var stubs = Engine.AskJava; var jreAnswer = "openjdk version \"21.0.4\" 2024-07-16 LTS";
+                Engine.AskJava = exe => exe.StartsWith(jre) ? jreAnswer : stubs(exe);
 
                 Assert.Equal("java version \"1.8.0_503\"", Engine.GetJavaVersionText(J8));   // stderr only, and nothing thrown
                 var c = Engine.SelectJava(noLauncher, J8, noJre);
@@ -450,6 +468,10 @@ namespace DeepslateWorks.Tests
                 Assert.Contains("jdk-21.0.4+7-jre", c.Path); Assert.EndsWith("java.exe", c.Path);
                 Assert.Equal("downloaded on an earlier run", c.Source); Assert.Equal("Using the Java we downloaded last time", c.Say);
                 Assert.Equal("java version \"1.8.0_503\"", c.PassedOver);
+                // unpacked half-way on an earlier run: java.exe is there and does not start, so it is downloaded again
+                jreAnswer = "Error: could not open jvm.cfg";
+                c = Engine.SelectJava(noLauncher, J8, jre);
+                Assert.Null(c.Path); Assert.Equal("java version \"1.8.0_503\"", c.PassedOver);
                 c = Engine.SelectJava(noLauncher, Opts, noJre);
                 Assert.Equal("on PATH", c.Source);
                 Assert.Equal("openjdk version \"21.0.4\" 2024-07-16 LTS", Engine.GetJavaVersionText(Opts));

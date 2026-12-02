@@ -4,7 +4,7 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import type { Amp } from "../amp/client.js";
 import type { ConsoleTail } from "../amp/console.js";
-import { BUILD_DIMENSION, BUILD_NAME, MAX_BUILD_PIECES, MAX_BUILD_SIDE, buildBox, buildPieces, type ActionCtx, type Block } from "../actions/registry.js";
+import { PIECE, BUILD_DIMENSION, BUILD_NAME, MAX_BUILD_PIECES, MAX_BUILD_SIDE, buildBox, buildPieces, type ActionCtx, type Block } from "../actions/registry.js";
 import { runAction } from "../actions/run.js";
 import { requireAdmin } from "../auth.js";
 
@@ -54,6 +54,8 @@ export function buildRoutes(app: FastifyInstance, d: { amp: Amp; tail: ConsoleTa
     if (!running()) return refuse(reply, 409, "server_offline", "The server is not running. Start it first.");
     const { size, min } = buildBox(body.data.from, body.data.to);
     if (Math.max(size.x, size.y, size.z) > MAX_BUILD_SIDE || buildPieces(size).length > MAX_BUILD_PIECES) return refuse(reply, 400, "too_large", `That is ${size.x} by ${size.y} by ${size.z} blocks. A build is ${MAX_BUILD_SIDE} blocks a side and ${MAX_BUILD_PIECES} pieces of 48 at most.`);
+    // the block that saves a lower layer would stand inside the layer above it, and take two of its blocks away
+    if (size.y > PIECE) return refuse(reply, 400, "too_tall", `That is ${size.y} blocks high. A build is taken ${PIECE} blocks high at most: take it in layers, each under its own name.`);
     if (min.y + size.y + 1 > 319) return refuse(reply, 400, "too_high", "There is no room above the build for the block that saves it. Lower the top corner by two.");
     const r = await runAction(d.amp, d.ctx(), "build.capture", body.data, req.caller.userId);
     if (!r.ok) return refuse(reply, 502, "amp_error", r.detail ?? "The server did not take the commands.");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkLines, missingOnServer, verifyServer, type Capture } from "../src/modpack/verify.js";
+import { checkLines, missingOnServer, restartOwedFor, verifyServer, type Capture } from "../src/modpack/verify.js";
 
 // Alex, 2026-10-14: Sync says it restarts the server, then checks the server came back with every mod the pack gives it.
 
@@ -18,6 +18,12 @@ describe("the pack's server mods against what the server loaded", () => {
   it("expects every file that is not for PCs only, and names the ones the server did not load", () => {
     expect(missingOnServer(loaded("create-6.0.10.jar", "spark-1.10.jar", "wilderflowers-1.1.0.jar"), lock)).toEqual({ expected: 3, missing: [] });
     expect(missingOnServer(loaded("create-6.0.10.jar"), lock)).toEqual({ expected: 3, missing: [{ filename: "spark-1.10.jar", slug: "spark" }, { filename: "wilderflowers-1.1.0.jar", slug: "wilder-flowers" }] });
+  });
+  it("a restart is owed for a delivered jar the last start did not load; not for one not built yet, nor with no start read", () => {
+    const jars = ["create-6.0.10.jar", "spark-1.10.jar", "sodium-0.8.jar"];
+    expect(restartOwedFor(loaded("create-6.0.10.jar", "wilderflowers-1.1.0.jar"), lock, jars)).toEqual(["spark-1.10.jar"]);
+    expect(restartOwedFor(loaded("create-6.0.10.jar", "spark-1.10.jar"), lock, jars)).toEqual([]); // wilderflowers is locked but not in dist/
+    expect(restartOwedFor([], lock, jars)).toEqual([]);
   });
   it("says so in the Sync log: all there, or an ERROR line and one line per missing file", () => {
     expect(checkLines(capture(0), "its start")).toEqual(["checked its start: all 3 mods the pack gives the server are loaded"]);

@@ -253,6 +253,7 @@ $sHome = Join-Path $sRoot "LocalAppData\DeepslateWorks"
 $sGame = Join-Path $sRoot ".minecraft-deepslate-works"
 $sMc = Join-Path $sRoot ".minecraft"
 foreach ($d in @($sHome, $sGame, (Join-Path $sMc "versions\neoforge-21.1.252"))) { [void][IO.Directory]::CreateDirectory($d) }
+[IO.File]::WriteAllText((Join-Path $sMc "versions\neoforge-21.1.252\neoforge-21.1.252.json"), '{}')   # NeoForge counts as installed by its version file
 [IO.File]::WriteAllText((Join-Path $sMc "launcher_profiles.json"), '{"profiles":{},"settings":{},"version":3}')
 [IO.File]::WriteAllText((Join-Path $sGame "launcher.json"), '{"token":"smoke-test-token","savedAt":"2026-10-04T12:00:00"}')
 $sSteps = [ordered]@{}; foreach ($s in @("signin", "launcher", "java", "neoforge", "mods", "profile", "shortcuts", "reports", "extras")) { $sSteps[$s] = [ordered]@{ answer = "allow"; level = 2; at = "2026-10-04T12:00:00" } }

@@ -57,6 +57,7 @@ export function playerRoutes(app: FastifyInstance, amp: Amp, tail: ConsoleTail, 
 
   // Portal (admin remove / member left the guild) → api: kick + unwhitelist if online.
   app.post("/player/revoke", async (req, reply) => {
+    if (!(await requireAdmin(req, reply))) return;
     const body = z.object({ uuid: z.string().uuid(), reason: z.string().max(120).optional() }).safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: { code: "validation", message: "uuid" } });
     return limbo.revoke(body.data.uuid.toLowerCase(), req.caller.userId, body.data.reason);

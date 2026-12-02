@@ -13,6 +13,17 @@ export function missingOnServer(loaded: Loaded[], lock: LockLike): { expected: n
   return { expected: want.length, missing: want.filter((f) => !have.has(f.filename)).map((f) => ({ filename: f.filename, slug: f.slug })) };
 }
 
+/**
+ * docs/31 B-13: the jars Sync delivers that the server's last start did not load. A Sync that copied the mods and then
+ * failed before its restart leaves these: the next Sync finds "mods: up to date" and still owes the restart.
+ * Nothing when no start has been read, and nothing for a file that is not in dist/ (locked, not built yet).
+ */
+export function restartOwedFor(loaded: Loaded[], lock: LockLike, jars: string[]): string[] {
+  if (loaded.length === 0) return [];
+  const delivered = new Set(jars);
+  return missingOnServer(loaded, lock).missing.map((m) => m.filename).filter((f) => delivered.has(f));
+}
+
 export type Capture = { at: Date; files: Loaded[]; problems: Problem[]; expected: number; missing: Missing[] };
 
 /** What the check says, in the Sync log's words. */

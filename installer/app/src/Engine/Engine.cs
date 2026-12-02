@@ -133,7 +133,14 @@ namespace DeepslateWorks
             var neo = J.Str(manifest, "neoforge");
             var mc = J.Str(manifest, "minecraft");
             var profile = J.Obj(manifest, "profile");
-            var gameDir = Path.Combine(Env.Root, J.Str(profile, "dir"));
+            // The folder is the app's own. What the site names is only checked against it: the stale-jar sweep below
+            // deletes in this folder's mods\, and the version goes into a path and Java's command line.
+            var gameDir = Env.DataDir;
+            if (!Eq(J.Str(profile, "dir") ?? "", Path.GetFileName(gameDir)) || !Regex.IsMatch(neo ?? "", @"^[0-9A-Za-z.\-]+$"))
+            {
+                Log.Line(string.Format("the site's answer names the folder '{0}' and NeoForge '{1}'", J.Str(profile, "dir"), neo));
+                throw run.Fail("The site's answer does not fit this app. Press Send to Alex on the Log tab and he'll sort it.");
+            }
             var files = J.Arr(manifest, "files").Where(f => !Eq(J.Str(f, "side") ?? "", "server")).ToList();
             run.Mode = GetRunMode(prev, J.Str(manifest, "hash") ?? "");
             if (run.Mode == "update") run.Note(string.Format("Pack {0} {1} {2}", J.Str(prev, "version"), '→', run.PackSeen));
@@ -173,6 +180,8 @@ namespace DeepslateWorks
             // one is needed, goes into the test folder's own runtime
             var liveRuntime = Path.Combine(Env.LiveDataDir, "runtime");
             var chosen = SelectJava(bundled, onPath, Env.TestTarget && Directory.Exists(liveRuntime) && FirstJavaIn(liveRuntime) != null ? liveRuntime : runtimeDir);
+            // the live folder's Java does not start: the test folder's own, before anything is downloaded again
+            if (chosen.Path == null && Env.TestTarget) chosen = SelectJava(bundled, onPath, runtimeDir);
             // A Java download is more than the answer may have covered (planner: "something bigger than before"): asked again.
             run.RequestConsent("java", chosen.Path != null ? 1 : 2);
             run.MarkUsed("java", chosen.Path != null && !Regex.IsMatch(chosen.Source ?? "", "downloaded", RegexOptions.IgnoreCase) ? 1 : 2);
@@ -187,6 +196,9 @@ namespace DeepslateWorks
                 else
                 {
                     run.Note("Downloading Java 21 (about 45 MB), one time only");
+                    // what is left of a download that was cut short goes first: its java.exe would be found again
+                    try { if (Directory.Exists(runtimeDir)) Directory.Delete(runtimeDir, true); }
+                    catch (Exception e) { Log.Line("could not clear " + runtimeDir + ": " + e.Message); }
                     Directory.CreateDirectory(runtimeDir);
                     var zip = Path.Combine(Env.Temp, "temurin21.zip");
                     Http.Download("https://api.adoptium.net/v3/binary/latest/21/ga/windows/x64/jre/hotspot/normal/eclipse", zip, 600);
@@ -208,7 +220,8 @@ namespace DeepslateWorks
             run.Step(string.Format("Installing NeoForge {0}", neo));
             var versionId = "neoforge-" + neo;
             var versionDir = Path.Combine(Env.Minecraft, "versions", versionId);
-            var neoBefore = Exists(versionDir);
+            // the folder alone is not enough: an installer stopped half-way leaves it behind
+            var neoBefore = File.Exists(Path.Combine(versionDir, versionId + ".json"));
             var neoFacts = J.O("version", neo ?? "", "before", neoBefore, "after", neoBefore);
             run.Facts["neoforge"] = neoFacts;
             if (neoBefore) run.Tick("Already installed");
@@ -222,7 +235,11 @@ namespace DeepslateWorks
                 if (code != 0) output = RunNeoForgeInstaller(java, jar, "--installClient", out code);
                 foreach (var line in Lines(output)) Log.Line("neoforge: " + line);
                 Log.RemoveTemp(jar);
-                if (!Exists(versionDir)) throw run.Fail("NeoForge didn't install. Open the Minecraft Launcher, make sure vanilla 1.21.1 has been run once, close it, then press Play again.");
+                if (code != 0 || !File.Exists(Path.Combine(versionDir, versionId + ".json")))
+                {
+                    try { if (Directory.Exists(versionDir)) Directory.Delete(versionDir, true); } catch (Exception e) { Log.Line("could not remove " + versionDir + ": " + e.Message); }
+                    throw run.Fail("NeoForge didn't install. Open the Minecraft Launcher, make sure vanilla 1.21.1 has been run once, close it, then press Play again.");
+                }
                 neoFacts["after"] = true;
                 run.Tick("NeoForge installed");
             }
@@ -243,6 +260,12 @@ namespace DeepslateWorks
             {
                 var name = J.Str(f, "filename");
                 var sha = J.Str(f, "sha512") ?? "";
+                // a name, never a path: nothing is written outside mods\
+                if (string.IsNullOrEmpty(name) || name == "." || name == ".." || name.IndexOfAny(new[] { '\\', '/', ':' }) >= 0)
+                {
+                    Log.Line("the site's mod list names a file that is not a plain name: " + name);
+                    throw run.Fail("The site's answer does not fit this app. Press Send to Alex on the Log tab and he'll sort it.");
+                }
                 var dest = Path.Combine(modsDir, name);
                 keep.Add(name);
                 if (File.Exists(dest) && string.Equals(Sha512Hex(dest), sha, StringComparison.OrdinalIgnoreCase)) continue;
@@ -290,8 +313,11 @@ namespace DeepslateWorks
                 var cz = Path.Combine(Env.Temp, "deepslate-config.zip");
                 try
                 {
+                    // only from this site, and only into config\ and resourcepacks\: the zip is not checked against a
+                    // sum, so it must not be able to put a jar into mods\
+                    if (!configUrl.StartsWith(Env.PortalUrl + "/", StringComparison.OrdinalIgnoreCase)) throw new IOException("the address is not this site's");
                     Http.Download(configUrl, cz);
-                    ExtractZip(cz, gameDir);
+                    ExtractZip(cz, gameDir, "config", "resourcepacks");
                     run.Tick("Config files updated");
                 }
                 catch (Exception e) { run.Note("The config files could not be updated this time: " + e.Message); }

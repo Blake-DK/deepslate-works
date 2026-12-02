@@ -39,6 +39,7 @@ namespace DeepslateWorks.Tests
             var java = Path.Combine(Env.Minecraft, @"runtime\java-runtime-delta\windows-x64\java-runtime-delta\bin\java.exe");
             Directory.CreateDirectory(Path.GetDirectoryName(java)); File.WriteAllText(java, "");
             Directory.CreateDirectory(Path.Combine(Env.Minecraft, "versions", "neoforge-" + Neo));
+            File.WriteAllText(Path.Combine(Env.Minecraft, "versions", "neoforge-" + Neo, "neoforge-" + Neo + ".json"), "{}");   // installed: the version file is there
             Directory.CreateDirectory(Env.DataDir);
             File.WriteAllText(Env.TokenFile, "{\"token\":\"tok-123456789012345678901234\"}");
             Http.Fake = (m, u, b) =>

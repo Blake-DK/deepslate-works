@@ -1,5 +1,45 @@
 # 11 · Status and handover
 
+## A review of the whole repository, and its fixes (2026-12-02, on a branch for a PR to `dev`, not deployed)
+
+- **Alex:** "do a full code review", then "fix 1-4", then "fix the rest". The review read `dev` (`6b9e19e`) by
+  reading only; nothing was run against live or test. Twenty findings; the ones about security are in the private
+  register's terms, not named here (a batch of six).
+- **For players:**
+  - Home, the app's banner and `/api/season/current` no longer name the next trial or boss before it opens ("Next: a
+    trial, Fri 4 Dec, 19:00"), as the Season page already did not (`shared/season.ts`, both copies).
+  - A page that cannot be made shows "Something went wrong" with Try again (`app/error.tsx`, `app/global-error.tsx`),
+    not Next's bare error.
+- **Build and Sync:**
+  - Build takes `dist/server/PACK_VERSION` away first and writes it last; Sync refuses a folder without it ("The last
+    Build did not finish"). A Build that stops half-way leaves two versions of a mod in `mods/`.
+  - docs/31 B-13: a Sync that finds nothing to copy still restarts the server when a delivered jar was not loaded at
+    its last start (`restartOwedFor`), once for the same list; the dry run says so.
+- **The server:**
+  - A capture taller than 48 blocks is refused (`too_tall`): the block that saves the lower layer stood inside the
+    upper one and took two of its blocks away.
+  - A planned restart is called off by the server's stop line and is not sent to a server that is not running.
+  - docs/31 S-01: the five-minute Discord check reads only "unknown member" and "unknown user" as left
+    (`guildMemberByBot`); a wrong server id no longer kicks everyone.
+  - docs/31 B-42: the remembered sleep setting is forgotten only once AMP has taken it back, tried once a minute. The
+    overlap of two ticks is not guarded.
+  - The admin channel: a watch's line (`meta.health`) is told again at a second outage the same day (15 minutes
+    between the same line), and "can reach the server again" and "the game is answering again" are told.
+- **The app** (not built or run here: `installer.yml` does that; `installer/VERSION` is still 3.6.8, so no PC gets
+  any of it until a version is cut, and none before Alex has tried it):
+  - A downloaded Java is used only when it answers as 21 or newer; what is left of a cut-short download is cleared.
+  - NeoForge counts as installed by its version file and the installer's exit code, not by its folder.
+  - `Json.WriteFile` replaces in one step (`MoveOver`).
+- **Also:** the backups image is pinned to `postgres:18-alpine`, with the database's major; `can.ts` (used only by
+  its own test), `adsPath`, `isRunning` and `LockInfo` are gone.
+- **Left as they are:** `DeepslateWorks.ps1` (until the last 1.x laptop is confirmed, as below), the TabTPS ping
+  patterns in `events/parse.ts`, and about 25 smaller findings that were not asked for.
+- **Checked:** `deploy/check.sh` on docker-01v: typecheck, lint and the tests of all three packages, with new cases in
+  `season.test.ts`, `private-jars.test.ts`, `builds.test.ts`, `sync-verify.test.ts`, `status.test.ts`,
+  `discord-feed.test.ts`, `next-url.test.ts` and `mod-url.test.ts`. The diff was reviewed a second time after the
+  fixes, and what that found is in.
+- **Not seen anywhere real:** none of it has run on test or live, and the app's part has not been compiled.
+
 ## Season 1's seal, and the runbook for the Frontier (2026-12-01, on a PR to `dev`, not run anywhere)
 
 - **The planner's brief, on Alex's decisions of 2026-12-01:** docs/63 §6, all six as recommended; the opening moves to

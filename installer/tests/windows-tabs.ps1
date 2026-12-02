@@ -243,6 +243,7 @@ function New-Pc([string]$name, [string]$token) {
   $live = Join-Path $root ".minecraft-deepslate-works"
   $mc = Join-Path $root ".minecraft"
   foreach ($d in @($homeDir, (Join-Path $live "mods"), (Join-Path $mc "versions\neoforge-21.1.252"))) { [void][IO.Directory]::CreateDirectory($d) }
+  [IO.File]::WriteAllText((Join-Path $mc "versions\neoforge-21.1.252\neoforge-21.1.252.json"), '{}')   # NeoForge counts as installed by its version file
   [IO.File]::WriteAllText((Join-Path $mc "launcher_profiles.json"), '{"profiles":{},"settings":{"profileSorting":"ByLastPlayed"},"version":3}')
   [IO.File]::WriteAllText((Join-Path $live "launcher.json"), ('{{"token":"{0}","savedAt":"2026-10-09T12:00:00"}}' -f $token))
   [IO.File]::WriteAllText((Join-Path $live "options.txt"), "version:3955`r`nrenderDistance:12`r`nsimulationDistance:8`r`nguiScale:2`r`nresourcePacks:[`"vanilla`"]`r`n")

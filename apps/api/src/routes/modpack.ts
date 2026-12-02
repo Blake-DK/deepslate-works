@@ -5,6 +5,7 @@ import type { Amp } from "../amp/client.js";
 import type { Env } from "../env.js";
 import { requireAdmin } from "../auth.js";
 import { BUILD_TARGETS, runBuild, type BuildEvent } from "../modpack/build.js";
+import { restartOwed } from "../modpack/server-mods.js";
 import { syncServer } from "../modpack/sync.js";
 import { recordSynced } from "../players/pack.js";
 import { getSection } from "../settings.js";
@@ -22,7 +23,7 @@ export function modpackRoutes(app: FastifyInstance, env: Env, amp: Amp, build: t
     const held = busy.take("sync", req.caller.userId);
     if (!held.ok) return reply.code(409).send({ error: { code: "busy", message: held.message } });
     try {
-      const res = await syncServer(env, amp, { dryRun: body.data.dryRun, beforeRestart });
+      const res = await syncServer(env, amp, { dryRun: body.data.dryRun, beforeRestart, notLoaded: (jars) => restartOwed(env.REPO_DIR, jars) });
       req.log.info({ ok: res.ok, restarted: res.restarted, dryRun: Boolean(body.data.dryRun), packVersion: body.data.packVersion, by: req.caller.userId }, "modpack sync");
       // docs/14 "Play first": from now on this is the pack a member's run of Play has to have installed
       if (res.ok && !body.data.dryRun) await recordSynced().catch((err) => req.log.warn({ err: String(err) }, "could not record the synced pack"));

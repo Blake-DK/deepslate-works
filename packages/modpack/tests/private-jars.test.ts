@@ -153,9 +153,15 @@ describe("Lock and Build with a private jar", () => {
     await buildServer({ version: "0.1.0" } as Manifest, own, paths, () => {});
     expect(sha(await readFile(path.join(dir, "dist", "server", "mods", NAME)))).toBe(sha(jar));
     expect(fetched).toEqual([]);
+    expect(await readFile(path.join(dir, "dist", "server", "PACK_VERSION"), "utf8")).toMatch(/^0\.1\.0\+/);
+
+    // a Build that fails leaves no PACK_VERSION from the one before it: Sync refuses the folder
+    await rm(path.join(dir, "dist", "server", "mods", NAME));
+    await writeFile(path.join(dir, "private", NAME), Buffer.from("something else"));
+    await expect(buildServer({ version: "0.1.0" } as Manifest, own, paths, () => {})).rejects.toThrow("is not the one the lock names");
+    expect(await readdir(path.join(dir, "dist", "server"))).not.toContain("PACK_VERSION");
 
     await rm(path.join(dir, "dist"), { recursive: true });
-    await writeFile(path.join(dir, "private", NAME), Buffer.from("something else"));
     await expect(buildServer({ version: "0.1.0" } as Manifest, own, paths, () => {})).rejects.toThrow(`${NAME}: the file in ${path.join(dir, "private")} is not the one the lock names`);
     expect(await readdir(path.join(dir, "dist", "server", "mods"))).toEqual([]);
 

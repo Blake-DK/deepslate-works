@@ -262,6 +262,19 @@ describe("Discord feed (docs/21 §3, §11)", () => {
     ]);
   });
 
+  it("the game not answering: a second outage the same day is told too, and so is each recovery", async () => {
+    const t = setup({ admin: ADMIN });
+    const down = "AMP says the server is running, but the game is not answering (no answer): nobody can join";
+    const up = "The game is answering again; players can join";
+    for (let i = 0; i < 2; i++) {
+      t.add({ kind: "ERROR", message: down, meta: { health: "game" } });
+      t.add({ kind: "WARN", message: up, meta: { health: "game", game: "answering" } });
+      await t.a.round();
+      t.tick(60 * 60_000);
+    }
+    expect(t.sent().map((c) => c.body.content)).toEqual([`Problem: ${escapeText(down)}`, escapeText(up), `Problem: ${escapeText(down)}`, escapeText(up)]);
+  });
+
   it("the dump, backup and pack checks' well again: each told once in the admin channel", async () => {
     const t = setup({ admin: ADMIN });
     const lines = {

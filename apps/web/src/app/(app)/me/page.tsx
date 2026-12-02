@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireOnboardedUser } from "@/server/auth/session";
 import { getManifest, serverAddress } from "@/server/modpack/manifest";
+import { distancesFor } from "modpack/schema";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
@@ -120,7 +121,7 @@ export default async function MePage() {
         <CardHeader>
           <CardTitle>My PC</CardTitle>
           <CardDescription>
-            {user.pcTier ? TIER[user.pcTier] : "not set"}. Recommended render distance: {user.pcTier === "HIGH" ? 12 : user.pcTier === "MID" ? 10 : 8}.{" "}
+            {user.pcTier ? TIER[user.pcTier] : "not set"}. Recommended render distance: {distancesFor(m, user.pcTier).render}.{" "}
             {user.pcTierSource === "measured"
               ? <>Measured by the installer{user.pcTierWhy ? <> ({user.pcTierWhy})</> : null}{user.pcTierAt ? <> on {formatDate(user.pcTierAt)}</> : null}. It is checked again each time you run it.</>
               : <>This is what you picked. The installer measures your PC and sets it for you. <Link href="/onboarding" className="underline">Change</Link>.</>}

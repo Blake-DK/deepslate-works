@@ -387,6 +387,22 @@ namespace DeepslateWorks.Tests
                 Engine.ExtractZip(zip, gd);
                 Assert.Equal("new", File.ReadAllText(Path.Combine(gd, "config", "a.toml")));
                 Assert.Equal("b", File.ReadAllText(Path.Combine(gd, "config", "sub", "b.toml")));
+
+                // as the pack's settings are unpacked: only config\ and resourcepacks\, so never a jar into mods\
+                var bad = s.P("bad.zip");
+                using (var z = System.IO.Compression.ZipFile.Open(bad, System.IO.Compression.ZipArchiveMode.Create))
+                {
+                    using (var w = new StreamWriter(z.CreateEntry("mods/x.jar").Open())) w.Write("x");
+                    using (var w = new StreamWriter(z.CreateEntry("config/../mods/y.jar").Open())) w.Write("y");
+                    using (var w = new StreamWriter(z.CreateEntry("configs.txt").Open())) w.Write("z");
+                    using (var w = new StreamWriter(z.CreateEntry("resourcepacks/p.zip").Open())) w.Write("p");
+                    using (var w = new StreamWriter(z.CreateEntry("config/a.toml").Open())) w.Write("newer");
+                }
+                Engine.ExtractZip(bad, gd, "config", "resourcepacks");
+                Assert.False(Directory.Exists(Path.Combine(gd, "mods")));
+                Assert.False(File.Exists(Path.Combine(gd, "configs.txt")));
+                Assert.Equal("p", File.ReadAllText(Path.Combine(gd, "resourcepacks", "p.zip")));
+                Assert.Equal("newer", File.ReadAllText(Path.Combine(gd, "config", "a.toml")));
             }
         }
     }
@@ -440,6 +456,8 @@ namespace DeepslateWorks.Tests
                 var jreBin = Path.Combine(jre, "jdk-21.0.4+7-jre", "bin");
                 Directory.CreateDirectory(jreBin);
                 File.WriteAllText(Path.Combine(jreBin, "java.exe"), "stand-in");
+                var stubs = Engine.AskJava; var jreAnswer = "openjdk version \"21.0.4\" 2024-07-16 LTS";
+                Engine.AskJava = exe => exe.StartsWith(jre) ? jreAnswer : stubs(exe);
 
                 Assert.Equal("java version \"1.8.0_503\"", Engine.GetJavaVersionText(J8));   // stderr only, and nothing thrown
                 var c = Engine.SelectJava(noLauncher, J8, noJre);
@@ -450,6 +468,10 @@ namespace DeepslateWorks.Tests
                 Assert.Contains("jdk-21.0.4+7-jre", c.Path); Assert.EndsWith("java.exe", c.Path);
                 Assert.Equal("downloaded on an earlier run", c.Source); Assert.Equal("Using the Java we downloaded last time", c.Say);
                 Assert.Equal("java version \"1.8.0_503\"", c.PassedOver);
+                // unpacked half-way on an earlier run: java.exe is there and does not start, so it is downloaded again
+                jreAnswer = "Error: could not open jvm.cfg";
+                c = Engine.SelectJava(noLauncher, J8, jre);
+                Assert.Null(c.Path); Assert.Equal("java version \"1.8.0_503\"", c.PassedOver);
                 c = Engine.SelectJava(noLauncher, Opts, noJre);
                 Assert.Equal("on PATH", c.Source);
                 Assert.Equal("openjdk version \"21.0.4\" 2024-07-16 LTS", Engine.GetJavaVersionText(Opts));
@@ -554,6 +576,50 @@ namespace DeepslateWorks.Tests
             Assert.Equal("The site said no (nope)", Engine.GateMessage(new HttpError(403, "nope", "x"), null));
             var longBody = new string('y', 300);
             Assert.Equal("The site said no (" + new string('y', 120) + ")", Engine.GateMessage(new HttpError(403, longBody, "x"), null));
+        }
+
+        [Fact] public void A_download_that_drops_is_tried_three_times_and_a_plain_no_once()
+        {
+            using (var s = new Scratch())
+            {
+                var f = s.P("x.bin");
+                int calls = 0;
+                Http.FakeDownload = (url, o) =>
+                {
+                    Assert.False(File.Exists(o));   // the half-written file of the last try is gone
+                    calls++;
+                    if (calls < 3) { File.WriteAllText(o, "half"); throw new HttpError(calls == 1 ? 0 : 503, "", "cut"); }
+                    File.WriteAllText(o, "whole"); return true;
+                };
+                Http.Download("https://cdn.modrinth.com/x.bin", f);
+                Assert.Equal(3, calls);
+                Assert.Equal("whole", File.ReadAllText(f));
+
+                calls = 0;
+                Http.FakeDownload = (url, o) => { calls++; throw new HttpError(0, "", "cut"); };
+                Assert.Equal(0, Assert.Throws<HttpError>(() => Http.Download("https://cdn.modrinth.com/x.bin", f)).Status);
+                Assert.Equal(3, calls);
+
+                calls = 0;
+                Http.FakeDownload = (url, o) => { calls++; throw new HttpError(404, "", "not there"); };
+                Assert.Throws<HttpError>(() => Http.Download("https://cdn.modrinth.com/x.bin", f));
+                Assert.Equal(1, calls);
+            }
+        }
+
+        [Fact] public void What_a_step_that_threw_says()
+        {
+            using (var s = new Scratch())
+            {
+                Assert.Equal("A download did not finish. Check your internet, then press Play again.", Engine.FailText(new HttpError(0, "", "cut")));
+                Assert.Equal("A download did not finish. Check your internet, then press Play again.", Engine.FailText(new HttpError(502, "", "x")));
+                Assert.Equal("This PC's disk is full. Free up some space, then press Play again.", Engine.FailText(new IOException("There is not enough space on the disk.", unchecked((int)0x80070070))));
+                Assert.Equal("This PC's disk is full. Free up some space, then press Play again.", Engine.FailText(new IOException("The disk is full.", unchecked((int)0x80070027))));
+                var other = "Something went wrong. Press Send to Alex on the Log tab and he'll sort it.";
+                Assert.Equal(other, Engine.FailText(new HttpError(404, "", "x")));
+                Assert.Equal(other, Engine.FailText(new IOException("in use")));
+                Assert.Equal(other, Engine.FailText(new Exception("boom")));
+            }
         }
 
         [Fact] public void Manifest_answers()

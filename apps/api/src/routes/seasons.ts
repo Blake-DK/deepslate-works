@@ -6,6 +6,7 @@ import { SEASON_ID, type ActionCtx } from "../actions/registry.js";
 import { runAction } from "../actions/run.js";
 import { audit } from "../audit.js";
 import { requireAdmin } from "../auth.js";
+import { ACTION_LIMIT, limited } from "./limited.js";
 import type { NewEvent } from "../events/recorder.js";
 import { clearKey, type SeasonStore } from "../seasons/store.js";
 import { scoreboard, seasonResult, type SeasonFile } from "../shared/season.js";
@@ -34,7 +35,11 @@ function ukDayTime(d: Date): string {
 }
 const tick = z.object({ userId: z.string().min(1).max(64), kind: z.enum(["boss", "trial"]), itemId: SEASON_ID });
 
-export function seasonRoutes(app: FastifyInstance, d: SeasonRouteDeps) {
+export function seasonRoutes(root: FastifyInstance, d: SeasonRouteDeps) {
+  limited(root, (app) => routes(app, d));
+}
+
+function routes(app: FastifyInstance, d: SeasonRouteDeps) {
   const now = d.now ?? (() => new Date());
   const refuse = (reply: FastifyReply, status: number, code: string, message: string) => reply.code(status).send({ error: { code, message } });
   const event = (file: SeasonFile, message: string, meta: Record<string, unknown>) => d.addEvent({ at: now(), kind: "SEASON", actor: null, message, meta: { season: file.id, ...meta } });
@@ -55,7 +60,7 @@ export function seasonRoutes(app: FastifyInstance, d: SeasonRouteDeps) {
     };
   });
 
-  app.post("/seasons/:op", async (req, reply) => {
+  app.post("/seasons/:op", { config: { rateLimit: ACTION_LIMIT } }, async (req, reply) => {
     if (!(await requireAdmin(req, reply))) return;
     const op = (req.params as { op: string }).op;
     const by = req.caller.userId;

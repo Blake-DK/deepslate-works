@@ -6,6 +6,7 @@
 # 2026-11-29, and the 19 image looks for the data only in 19/docker, so it would start an empty database next to the 18
 # data (pre-upgrade.sh refused, and the database stayed down). The weekly CI run still brings 18's minor releases. A new
 # major is a planned change, rehearsed on test after a dump, with pre-upgrade.sh taught where that image finds the data.
+# deploy/images/backups is pinned to the same major and moves with this one.
 FROM pgautoupgrade/pgautoupgrade:18-alpine
 
 COPY deploy/images/db/pre-upgrade.sh /usr/local/bin/deepslate-pre-upgrade.sh

@@ -1,6 +1,6 @@
 import { isPlayerFacing, manifestSchema, type Manifest } from "./schema";
 import type { LockFile } from "./lock";
-import { modUrlProblem, privateJarOf } from "./mod-url";
+import { modFileProblem, modUrlProblem, privateJarOf } from "./mod-url";
 
 export type LintIssue = { level: "error" | "warn"; message: string };
 
@@ -61,7 +61,7 @@ export function lintManifest(raw: unknown): { manifest: Manifest | null; issues:
 export function lintLock(lock: Pick<LockFile, "files">): LintIssue[] {
   const issues: LintIssue[] = [];
   for (const f of lock.files ?? []) {
-    const bad = modUrlProblem(f.url);
+    const bad = modFileProblem(f.filename) ?? modUrlProblem(f.url);
     if (bad) issues.push({ level: "error", message: `lock: ${f.slug}: ${bad}` });
     const own = privateJarOf(f.url);
     if (own && own !== f.filename) issues.push({ level: "error", message: `lock: ${f.slug}: its address names ${own}, but its file is ${f.filename}` });

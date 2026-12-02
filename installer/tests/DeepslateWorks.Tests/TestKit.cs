@@ -25,6 +25,7 @@ namespace DeepslateWorks.Tests
             Env.Temp = Path.Combine(Dir, "Temp"); Directory.CreateDirectory(Env.Temp);
             Env.PortalUrl = "https://deepslate.example";
             Http.Fake = null; Http.FakeDownload = null; Http.Token = null;
+            Http.RetryPauseMs = 0;   // a download that fails is tried again at once
             Log.ClearRun();
         }
         public string P(params string[] parts) => Path.Combine(Dir, Path.Combine(parts));

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { howToSchema, keySchema } from "./schema";
 import type { LockFile } from "./lock";
-import { getProject, getVersion, getVersions, NotFound } from "./modrinth";
+import { clearModrinthCache, getProject, getVersion, getVersions, NotFound } from "./modrinth";
 import { pickVersion } from "./lock";
 
 // Extras (planner, 2026-10-01): personal, client-only, never voted on, chosen in the Deepslate Works app's Extras tab.
@@ -61,6 +61,7 @@ export async function buildExtrasLock(
   pack: Pick<LockFile, "files" | "minecraft">,
   opts: { loader: string; picture?: (url: string) => Promise<string | null>; onProgress?: (s: string) => void },
 ): Promise<{ lock: ExtrasLock; warnings: string[] }> {
+  clearModrinthCache();
   const warnings: string[] = [];
   const log = opts.onProgress ?? (() => {});
   const inPack = new Set(pack.files.map((f) => f.projectId));

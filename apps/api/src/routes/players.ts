@@ -8,8 +8,13 @@ import { runAction } from "../actions/run.js";
 import { ADMIN_ACTIONS, OWN_ROUTE, actions, type ActionName } from "../actions/registry.js";
 import { audit } from "../audit.js";
 import { db } from "../db.js";
+import { ACTION_LIMIT, limited } from "./limited.js";
 
-export function playerRoutes(app: FastifyInstance, amp: Amp, tail: ConsoleTail, limbo: Limbo, beforeStop: () => Promise<unknown> = async () => undefined) {
+export function playerRoutes(root: FastifyInstance, amp: Amp, tail: ConsoleTail, limbo: Limbo, beforeStop: () => Promise<unknown> = async () => undefined) {
+  limited(root, (app) => routes(app, amp, tail, limbo, beforeStop));
+}
+
+function routes(app: FastifyInstance, amp: Amp, tail: ConsoleTail, limbo: Limbo, beforeStop: () => Promise<unknown>) {
   app.get("/players", async () => ({
     state: tail.state,
     online: [...tail.online].map((name) => ({ name, uuid: tail.uuidByName.get(name) ?? null, held: limbo.held.has(name) })),
@@ -57,6 +62,7 @@ export function playerRoutes(app: FastifyInstance, amp: Amp, tail: ConsoleTail, 
 
   // Portal (admin remove / member left the guild) → api: kick + unwhitelist if online.
   app.post("/player/revoke", async (req, reply) => {
+    if (!(await requireAdmin(req, reply))) return;
     const body = z.object({ uuid: z.string().uuid(), reason: z.string().max(120).optional() }).safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: { code: "validation", message: "uuid" } });
     return limbo.revoke(body.data.uuid.toLowerCase(), req.caller.userId, body.data.reason);
@@ -79,7 +85,7 @@ export function playerRoutes(app: FastifyInstance, amp: Amp, tail: ConsoleTail, 
     return { state: tail.state, lines: tail.lines.slice(-n), entries: tail.entries.slice(-n).map((e) => ({ seq: e.seq, text: e.text })) };
   });
 
-  app.post("/server/:op", async (req, reply) => {
+  app.post("/server/:op", { config: { rateLimit: ACTION_LIMIT } }, async (req, reply) => {
     if (!(await requireAdmin(req, reply))) return;
     const op = (req.params as { op: string }).op;
     // `kill` is for a server that hangs while it shuts down (2026-09-29: stuck at "Saving worlds" for ten minutes,

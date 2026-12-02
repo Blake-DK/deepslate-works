@@ -19,6 +19,8 @@ export async function prune(now: Date, r: { chatDays: number; eventDays: number;
   // sign-in attempts keep the address in their parameters
   const stripped = await db.$executeRaw`UPDATE "Event" SET meta = meta #- '{params,ip}' WHERE at < ${before(r.ipDays)} AND meta #> '{params,ip}' IS NOT NULL`;
   const installs = (await db.installReport.deleteMany({ where: { at: { lt: before(r.installDays) } } })).count;
+  // a join code lives 30 minutes and every join of an unlinked account makes one: long-expired ones are of no use
+  await db.linkCode.deleteMany({ where: { expiresAt: { lt: before(30) } } });
   return { events, chat, sessions, ips: sessions + Number(stripped), installs };
 }
 

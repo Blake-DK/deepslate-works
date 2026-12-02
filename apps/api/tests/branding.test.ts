@@ -3,6 +3,7 @@ import Fastify from "fastify";
 import { motdValue, brandingRoutes, MOTD_NODE } from "../src/routes/branding.js";
 import type { Amp } from "../src/amp/client.js";
 import type { Env } from "../src/env.js";
+import { busy } from "../src/routes/modpack.js";
 // Branding (planner, 2026-10-01): the MOTD goes to AMP's ServerMOTD, the logo is made by `modpack build branding`.
 
 describe("the server description", () => {
@@ -44,5 +45,24 @@ describe("the server description", () => {
     const send = (choice: string, kind = "svg", data = Buffer.from("<svg viewBox='0 0 1 1'></svg>").toString("base64")) => app.inject({ method: "POST", url: "/branding/logo", payload: { choice, kind, data } });
     expect((await send("../../etc/passwd")).statusCode).toBe(400);
     expect((await send("option:2-ore-block", "png")).statusCode).toBe(400); // not a PNG
+  });
+  it("makes no logo while a Build or a Sync holds dist/, and takes a picture of more than 1 MiB", async () => {
+    const app = Fastify();
+    app.addHook("onRequest", async (req) => {
+      (req as unknown as { caller: unknown }).caller = { role: "ADMIN", userId: "u1" };
+    });
+    let built = 0;
+    brandingRoutes(app, { REPO_DIR: "/nonexistent" } as Env, {} as Amp, (() => { built++; throw new Error("no build in this test"); }) as never);
+    // a PNG's first eight bytes, then 1.5 MB: about 2 MB as base64
+    const data = Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), Buffer.alloc(1_500_000)]).toString("base64");
+    const held = busy.take("sync", "u2");
+    try {
+      const r = await app.inject({ method: "POST", url: "/branding/logo", payload: { choice: "option:2-ore-block", kind: "png", data } });
+      expect(r.statusCode).toBe(409);
+      expect(r.json().error.message).toContain("a sync is already running, held by u2");
+      expect(built).toBe(0);
+    } finally {
+      if (held.ok) busy.release(held.token);
+    }
   });
 });

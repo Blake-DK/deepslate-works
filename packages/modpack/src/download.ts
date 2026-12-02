@@ -5,7 +5,7 @@ import path from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { LockEntry } from "./lock";
-import { modUrlProblem, privateJarOf } from "./mod-url";
+import { modFileProblem, modUrlProblem, privateJarOf } from "./mod-url";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -27,7 +27,7 @@ export async function sha512File(file: string): Promise<string | null> {
  */
 export async function fetchJar(entry: Pick<LockEntry, "url" | "filename" | "sha512" | "size">, dest: string, log: (m: string) => void = () => {}, opts: { privateDir?: string } = {}): Promise<"cached" | "downloaded"> {
   // before the cache too: a jar already on disk under a foreign address's name is no better
-  const bad = modUrlProblem(entry.url);
+  const bad = modFileProblem(entry.filename) ?? modUrlProblem(entry.url);
   if (bad) throw new Error(`${entry.filename}: ${bad}`);
   if ((await sha512File(dest)) === entry.sha512) return "cached";
   if (privateJarOf(entry.url)) {

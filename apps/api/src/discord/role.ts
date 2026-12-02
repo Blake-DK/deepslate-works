@@ -58,6 +58,7 @@ export class RoleSync {
   private raised: string | null = null;
   private cursor: bigint | null = null;
   private running = false;
+  private again = false; // a run was asked for while one was under way: one more follows it
   private pending = new Set<string>(); // Discord ids of members removed from the portal: their role goes too
   private timers: NodeJS.Timeout[] = [];
   private readonly now: () => Date;
@@ -106,7 +107,10 @@ export class RoleSync {
   /** One pass over every member with a Discord id. Safe to run any number of times: it only changes what is wrong. */
   async run(why: string): Promise<{ added: number; removed: number; holders: number; problems: number }> {
     const out = { added: 0, removed: 0, holders: 0, problems: 0 };
-    if (this.running) return out;
+    if (this.running) {
+      this.again = true; // poll() has moved past its link events: without this they wait for the daily run
+      return out;
+    }
     this.running = true;
     let problem: string | null = null;
     try {
@@ -159,6 +163,10 @@ export class RoleSync {
       this.d.log({ err: String(err) }, "discord role: run failed");
     } finally {
       this.running = false;
+      if (this.again) {
+        this.again = false;
+        void this.run(why);
+      }
     }
     return out;
   }

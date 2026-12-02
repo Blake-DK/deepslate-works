@@ -170,7 +170,7 @@ export class Distances {
       const permission = c.what === "view" ? VIEW_PERMISSION : SIM_PERMISSION;
       if ((await this.may(permission)) !== true) {
         await audit({ userId: by, action: "server.distance", params: { ...c, apply, refused: "amp_permission" }, result: "DENIED", detail: `AMP permission ${permission} missing` });
-        throw new Refusal("amp_permission", `AMP does not let the portal change this. In the instance's own panel, give the role of the user "webapp" the permission ${permission}, then try again.`, 403);
+        throw new Refusal("amp_permission", `AMP does not let the portal change this. In the instance's own panel, give the role of the user "webapp" the permission ${permission}. The portal sees a new permission only from its next start: Redeploy the stack, then try again.`, 403);
       }
     }
     for (const c of todo) {

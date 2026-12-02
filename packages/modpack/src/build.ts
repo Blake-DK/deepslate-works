@@ -78,6 +78,9 @@ export async function buildServer(m: Manifest, lock: LockFile, paths: { dist: st
   const out = path.join(paths.dist, "server");
   const modsDir = path.join(out, "mods");
   await mkdir(modsDir, { recursive: true });
+  // Written again at the very end. A Build that stops half-way leaves old and new jars of one mod side by side in
+  // mods/: without this file Sync refuses that folder (apps/api/src/modpack/sync.ts).
+  await rm(path.join(out, "PACK_VERSION"), { force: true });
   const wanted = new Set<string>();
   let downloaded = 0;
   for (const e of lock.files.filter(forServer)) {

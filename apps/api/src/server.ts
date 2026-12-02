@@ -108,7 +108,6 @@ export function buildServer(env: Env, amp?: Amp, deps: { build?: typeof runBuild
   serverMods.start(tail);
   app.get("/modpack/server-mods", async (req, reply) => {
     if (!(await requireAdmin(req, reply))) return;
-    if ((req.query as { fresh?: string }).fresh === "1") await serverMods.capture();
     return (await db.setting.findUnique({ where: { key: SERVER_MODS_KEY } }))?.value ?? null;
   });
   // Alex, 2026-10-14: after Sync, whether the server came back with every mod (routes/verify.ts, rate-limited)
@@ -124,7 +123,9 @@ export function buildServer(env: Env, amp?: Amp, deps: { build?: typeof runBuild
   pregenRoutes(app, tail, pregen, () => poller.fresh()?.players.length ?? null);
   const online = new OnlineWatch(ampClient, tail, () => limbo.actionCtx, () => poller.fresh()?.ampPlayers ?? null, log);
   const poller: StatusPoller = new StatusPoller(ampClient, tail, env.AMP_MOCK === "1" ? null : prismaSnapshotStore, log, undefined, () => pings.current());
-  const restarts = new RestartSchedule(ampClient, () => limbo.actionCtx, log, () => pregen.quiesce());
+  const restarts = new RestartSchedule(ampClient, () => limbo.actionCtx, log, () => pregen.quiesce(), () => tail.state === 20);
+  // A planned restart is for the run it was planned in: a Stop, a Restart or a sleep in between calls it off.
+  tail.on((e, info) => { if (e.type === "stopping" && !info?.replay) restarts.stop(); });
   // docs/13 §12: one set of words for the server's state, and wake on Play.
   const wake = new Wake(ampClient, (a) => audit(a as Parameters<typeof audit>[0]));
   let tunnelUp: boolean | null = null;
@@ -358,8 +359,8 @@ export function buildServer(env: Env, amp?: Amp, deps: { build?: typeof runBuild
         const now = live !== null;
         if (reachable !== null && now !== reachable) {
           await prismaRecorderStore.addEvent(now
-            ? { at: new Date(), kind: "WARN", actor: null, message: "The portal can reach the server again", meta: {} }
-            : { at: new Date(), kind: "ERROR", actor: null, message: `Can't reach the server (${reasonFor(poller.lastError, tunnelUp)})`, meta: { error: poller.lastError } });
+            ? { at: new Date(), kind: "WARN", actor: null, message: "The portal can reach the server again", meta: { health: "amp" } }
+            : { at: new Date(), kind: "ERROR", actor: null, message: `Can't reach the server (${reasonFor(poller.lastError, tunnelUp)})`, meta: { health: "amp", error: poller.lastError } });
         }
         reachable = now;
         if (now && Date.now() - sleepLooked > 10 * 60_000) {
@@ -369,7 +370,7 @@ export function buildServer(env: Env, amp?: Amp, deps: { build?: typeof runBuild
       })().catch((err) => log({ err: String(err) }, "status watch failed"));
     }, 10_000);
     game?.onChange((answering, error) => void prismaRecorderStore.addEvent(answering
-      ? { at: new Date(), kind: "WARN", actor: null, message: "The game is answering again; players can join", meta: { game: "answering" } }
+      ? { at: new Date(), kind: "WARN", actor: null, message: "The game is answering again; players can join", meta: { health: "game", game: "answering" } }
       : { at: new Date(), kind: "ERROR", actor: null, message: `AMP says the server is running, but the game is not answering (${error ?? "no answer"}): nobody can join`, meta: { health: "game", error } },
     ).catch((err) => log({ err: String(err) }, "could not write the game ping event")));
     tail.start();

@@ -30,13 +30,18 @@ export async function closeDuePolls(now = new Date()): Promise<number> {
   const due = await db.poll.findMany({ where: { status: "OPEN", closesAt: { lte: now } }, select: { id: true } });
   let closed = 0;
   for (const { id } of due) {
-    const claimed = await db.poll.updateMany({ where: { id, status: "OPEN" }, data: { status: "CLOSED", closedAt: now, closedBy: SYSTEM_AUTHOR } });
-    if (claimed.count !== 1) continue;
-    const poll = await db.poll.findUnique({ where: { id }, include: { answers: { select: { choices: true } } } });
-    if (!poll) continue;
-    const t = tallyPoll(poll.options, poll.answers);
-    await db.announcement.create({ data: { body: closedNews(poll.question, t), authorId: SYSTEM_AUTHOR } });
-    await audit({ userId: null, action: "poll.close", params: { pollId: id, question: poll.question, auto: true, result: resultLine(t), voters: t.voters }, result: "OK" });
+    // one transaction: a poll that is closed without its news would never get it, as only open polls are looked at
+    const done = await db.$transaction(async (tx) => {
+      const claimed = await tx.poll.updateMany({ where: { id, status: "OPEN" }, data: { status: "CLOSED", closedAt: now, closedBy: SYSTEM_AUTHOR } });
+      if (claimed.count !== 1) return null;
+      const poll = await tx.poll.findUnique({ where: { id }, include: { answers: { select: { choices: true } } } });
+      if (!poll) return null;
+      const t = tallyPoll(poll.options, poll.answers);
+      await tx.announcement.create({ data: { body: closedNews(poll.question, t), authorId: SYSTEM_AUTHOR } });
+      return { question: poll.question, t };
+    });
+    if (!done) continue;
+    await audit({ userId: null, action: "poll.close", params: { pollId: id, question: done.question, auto: true, result: resultLine(done.t), voters: done.t.voters }, result: "OK" });
     closed++;
   }
   return closed;

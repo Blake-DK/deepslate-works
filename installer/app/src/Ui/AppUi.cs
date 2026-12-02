@@ -854,27 +854,12 @@ namespace DeepslateWorks
             return t;
         }
 
-        static List<string> ReadLogTail(string path, int n)
-        {
-            var lines = new List<string>();
-            if (!File.Exists(path)) return lines;
-            // shared: this process (and the install steps' thread) keeps writing to it
-            using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-            using (var sr = new StreamReader(fs, Encoding.UTF8))
-            {
-                string l;
-                while ((l = sr.ReadLine()) != null) { lines.Add(l); if (lines.Count > n * 2) lines.RemoveRange(0, lines.Count - n); }
-            }
-            if (lines.Count > n) lines.RemoveRange(0, lines.Count - n);
-            return lines;
-        }
-
         void UpdateLogBox()
         {
             try
             {
                 LogList.Items.Clear();
-                foreach (var l in ReadLogTail(Env.LogFile, UiText.LogLines)) LogList.Items.Add(LogItem(l));
+                foreach (var l in LogBundle.ReadTail(Env.LogFile, UiText.LogLines)) LogList.Items.Add(LogItem(l));
                 MarkLastLog();
                 if (LogList.Items.Count > 0) LogList.ScrollIntoView(LogList.Items[LogList.Items.Count - 1]);
             }

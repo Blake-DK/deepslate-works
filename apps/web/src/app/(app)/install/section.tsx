@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { requireOnboardedUser } from "@/server/auth/session";
 import { getManifest, serverAddress } from "@/server/modpack/manifest";
+import { distancesFor } from "modpack/schema";
 import Link from "next/link";
 import { getInstaller, getLock } from "@/server/modpack/lock";
 
@@ -45,7 +46,7 @@ export default async function InstallPage({ searchParams }: { searchParams: Prom
   const gate = await canDownload(user);
   const ready = Boolean(lock && installer) && gate.ok;
   const exe = installer?.download === "DeepslateWorks.exe";
-  const rd = user.pcTier === "HIGH" ? 12 : user.pcTier === "MID" ? 10 : 8;
+  const rd = distancesFor(m, user.pcTier).render; // the distance the installer sets (mods.json render_by_tier)
 
   if (!showServer) {
     return (

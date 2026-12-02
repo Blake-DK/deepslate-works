@@ -7,6 +7,12 @@ describe("safeNext", () => {
   it("keeps relative paths and blocks protocol-relative ones", () => {
     expect(safeNext("/admin", HOME)).toBe("/admin");
     expect(safeNext("//evil.example", HOME)).toBe("/");
+    expect(safeNext("/guide?tab=mods#top", HOME)).toBe("/guide?tab=mods#top");
+  });
+  it("blocks what a browser reads as another site although it starts with one slash", () => {
+    expect(safeNext("/\\evil.example", HOME)).toBe("/");
+    expect(safeNext("/\t/evil.example", HOME)).toBe("/");
+    expect(safeNext("/\\/evil.example/x", HOME)).toBe("/");
   });
   it("allows the map subdomain and refuses other hosts", () => {
     expect(safeNext("https://map.deepslate.dsw.test/x?y=1", HOME)).toBe("https://map.deepslate.dsw.test/x?y=1");

@@ -19,7 +19,7 @@ namespace DeepslateWorks
     {
         public class Targets
         {
-            public string GameDir, Profiles, HomeDir, HandlerKey, UninstallKey, Pictures;
+            public string GameDir, TestGameDir, Profiles, HomeDir, HandlerKey, UninstallKey, Pictures;
             public List<string> Shortcuts = new List<string>();
         }
 
@@ -45,6 +45,7 @@ namespace DeepslateWorks
             var t = new Targets
             {
                 GameDir = Path.Combine(root, ".minecraft-deepslate-works"),
+                TestGameDir = Path.Combine(root, Env.TestDirName),   // docs/45: only a tester's PC has one
                 Profiles = Path.Combine(Path.Combine(root, ".minecraft"), "launcher_profiles.json"),
                 HomeDir = homeDir,
                 HandlerKey = hkcu + @"\Software\Classes\deepslate",
@@ -76,14 +77,14 @@ namespace DeepslateWorks
         public static bool TestOurProfile(string path)
         {
             if (!File.Exists(path)) return false;
-            try { return J.Obj(Json.Parse(File.ReadAllText(path)), "profiles")?.ContainsKey(Env.ProfileId) == true; } catch { return false; }
+            try { var p = J.Obj(Json.Parse(File.ReadAllText(path)), "profiles"); return p != null && (p.ContainsKey(Env.ProfileId) || p.ContainsKey(Env.TestProfileId)); } catch { return false; }
         }
 
         /// <summary>Is anything of ours on this PC?</summary>
         public static bool TestFootprint(Targets t)
         {
             if (TestOurProfile(t.Profiles)) return true;
-            foreach (var d in new[] { t.GameDir, t.HomeDir }) if (!string.IsNullOrEmpty(d) && Directory.Exists(d)) return true;
+            foreach (var d in new[] { t.GameDir, t.TestGameDir, t.HomeDir }) if (!string.IsNullOrEmpty(d) && Directory.Exists(d)) return true;
             if (KeyExists(t.HandlerKey) || KeyExists(t.UninstallKey)) return true;
             return t.Shortcuts.Any(File.Exists);
         }
@@ -167,7 +168,13 @@ namespace DeepslateWorks
             catch (Exception e) { r.Problems.Add("the launcher profile could not be taken out, so the file was left as it was (" + e.Message + ")"); }
             try
             {
+                if (RemoveLauncherProfile(t.Profiles, Env.TestProfileId) == "removed") r.Removed.Add("the Deepslate Works TEST profile in the Minecraft Launcher");
+            }
+            catch (Exception e) { r.Problems.Add("the TEST launcher profile could not be taken out (" + e.Message + ")"); }
+            try
+            {
                 int moved = MoveScreenshots(Path.Combine(t.GameDir, "screenshots"), t.Pictures);
+                if (!string.IsNullOrEmpty(t.TestGameDir)) moved += MoveScreenshots(Path.Combine(t.TestGameDir, "screenshots"), t.Pictures);
                 if (moved > 0) r.Kept.Add(string.Format("{0} screenshot(s), moved to {1}", moved, t.Pictures));
             }
             catch (Exception e) { r.Problems.Add("the screenshots could not be moved, so the game folder was kept (" + e.Message + ")"); return r; }
@@ -184,6 +191,12 @@ namespace DeepslateWorks
             {
                 try { DeleteTree(t.GameDir); r.Removed.Add(gameText); }
                 catch (Exception e) { r.Problems.Add(string.Format("{0} could not be removed completely: is Minecraft still running? ({1})", gameText, e.Message)); }
+            }
+            var testText = "the test game folder (the test server's mods and settings)";
+            if (!string.IsNullOrEmpty(t.TestGameDir) && Directory.Exists(t.TestGameDir))
+            {
+                try { DeleteTree(t.TestGameDir); r.Removed.Add(testText); }
+                catch (Exception e) { r.Problems.Add(string.Format("{0} could not be removed completely: is Minecraft still running? ({1})", testText, e.Message)); }
             }
             if (!string.IsNullOrEmpty(t.HomeDir) && Directory.Exists(t.HomeDir))
             {

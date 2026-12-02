@@ -79,7 +79,7 @@ namespace DeepslateWorks
                 try
                 {
                     tmp = Path.GetTempFileName();
-                    Http.Download(SiteHome.HeadUrl(uuid), tmp, 15);
+                    Http.Download(SiteHome.HeadUrl(uuid), tmp, 15, tries: 1);
                     var bytes = File.ReadAllBytes(tmp);
                     d.BeginInvoke(new Action(() => GotHead(uuid, bytes)));
                 }

@@ -8,6 +8,7 @@ import { runAction } from "../actions/run.js";
 import { parsePlace, parsePos, type ActionCtx } from "../actions/registry.js";
 import { getSection } from "../settings.js";
 import { PLAY_MODES, playGate, type BlockReason, type PlayRun } from "../shared/join-gate.js";
+import { guildMemberByBot } from "../discord/member.js";
 import { serverPack } from "./pack.js";
 import { requiredApp } from "./app-version.js";
 import { modsMissingFor } from "./mods.js";
@@ -622,10 +623,9 @@ export class Limbo {
     const uuids = [...this.tail.online].map((n) => this.tail.uuidByName.get(n)).filter((u): u is string => Boolean(u));
     const users = await db.user.findMany({ where: { mcUuid: { in: uuids }, discordId: { not: null } }, select: { id: true, discordId: true, mcUuid: true, guildMember: true, outsideAuth: true } });
     for (const u of users) {
-      const res = await fetch(`https://discord.com/api/v10/guilds/${this.env.DISCORD_GUILD_ID}/members/${u.discordId}`, { headers: { authorization: `Bot ${this.env.DISCORD_BOT_TOKEN}` }, signal: AbortSignal.timeout(8000) }).catch(() => null);
-      if (!res) continue;
-      const member = res.status === 200;
-      if (res.status !== 200 && res.status !== 404) continue; // rate limit or outage: leave as is
+      // null: a rate limit, an outage, or the bot's own setup (a wrong server id answers 404 too): leave as is
+      const member = await guildMemberByBot(this.env, u.discordId ?? "");
+      if (member === null) continue;
       if (member !== u.guildMember) await this.setGuildMember(u.id, member, u.outsideAuth);
       if (!member && !u.outsideAuth && u.mcUuid) await this.revoke(u.mcUuid, null);
     }

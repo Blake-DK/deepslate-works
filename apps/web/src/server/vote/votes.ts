@@ -40,10 +40,13 @@ export async function tallyVote(vote: { id: string; questions: Prisma.JsonValue 
 }
 
 export async function closeVote(voteId: string, adminId: string | null) {
+  // claimed first, as closePoll does: two page views past the deadline close it once, with one event
+  const claimed = await db.vote.updateMany({ where: { id: voteId, status: "OPEN" }, data: { status: "CLOSED", closesAt: new Date() } });
+  if (claimed.count !== 1) return null;
   const vote = await db.vote.findUnique({ where: { id: voteId } });
-  if (!vote || vote.status !== "OPEN") return null;
+  if (!vote) return null;
   const result = await tallyVote(vote);
-  const closed = await db.vote.update({ where: { id: voteId }, data: { status: "CLOSED", closesAt: new Date(), resultJson: result as unknown as Prisma.InputJsonValue } });
+  const closed = await db.vote.update({ where: { id: voteId }, data: { resultJson: result as unknown as Prisma.InputJsonValue } });
   await audit({ userId: adminId, action: "vote.close", params: { voteId, ballots: result.ballots, auto: adminId === null }, result: "OK" });
   return closed;
 }

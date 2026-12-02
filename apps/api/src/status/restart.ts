@@ -26,6 +26,8 @@ export class RestartSchedule {
     private readonly log: (o: unknown, m: string) => void,
     /** Called before the server is restarted: a running pre-generation is paused and saved first. */
     private readonly before: () => Promise<unknown> = async () => undefined,
+    /** Whether the server is running now: a restart is not sent to one that was stopped, has crashed or is asleep. */
+    private readonly running: () => boolean = () => true,
   ) {}
 
   get current(): Plan | null {
@@ -73,6 +75,10 @@ export class RestartSchedule {
     if (this.plan !== plan) return;
     this.timers = [];
     this.plan = null;
+    if (!this.running()) {
+      await audit({ userId: plan.by, action: "server.restart", params: { scheduled: true, minutes: plan.minutes }, result: "DENIED", detail: "the server was not running" });
+      return;
+    }
     try {
       await runAction(this.amp, this.ctx(), "server.restartWarning", { minutes: 0 }, null).catch(() => undefined);
       await this.before().catch((e) => this.log({ err: String(e) }, "could not pause the pre-generation before the restart"));

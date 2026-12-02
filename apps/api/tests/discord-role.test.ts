@@ -91,6 +91,30 @@ describe("the Minecraft role (planner, 2026-10-09)", () => {
     expect(t.d.calls.filter((c) => c.path.includes("/members/"))).toEqual([]); // the role itself is still looked up (docs/53 D1)
   });
 
+  it("a link made while a run is under way gets a run of its own straight after it", async () => {
+    const users = [u("Bramble09", "100000000000000001", true)];
+    const t = setup(users, { "100000000000000001": [ROLE], "100000000000000002": [] });
+    await t.sync.poll(); // first look: from now on
+    let open!: () => void;
+    const gate = new Promise<void>((r) => { open = r; });
+    const real = t.d.rest.call;
+    t.d.rest.call = async (method, path) => {
+      if (path.includes("/members/")) await gate;
+      return real(method, path);
+    };
+    const first = t.sync.run("daily");
+    await new Promise((r) => setTimeout(r, 10)); // it has read the members and waits for Discord
+    users.push(u("m1_owl", "100000000000000002", true));
+    t.setEvents([{ id: 5n, discordId: "100000000000000002" }]);
+    await t.sync.poll(); // finds the run busy
+    expect(t.d.members["100000000000000002"]).toEqual([]);
+    open();
+    await first;
+    await new Promise((r) => setTimeout(r, 10)); // the run that follows
+    expect(t.d.members["100000000000000002"]).toContain(ROLE);
+    expect(t.audits).toEqual([{ action: "discord.roleAdd", name: "m1_owl", ok: true }]);
+  });
+
   it("a member removed from the portal loses the role after the remove is in the event log", async () => {
     const t = setup([], { "100000000000000006": [ROLE] });
     await t.sync.poll(); // first look: from now on

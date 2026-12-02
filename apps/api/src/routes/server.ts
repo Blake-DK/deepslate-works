@@ -102,7 +102,7 @@ export function serverRoutes(app: FastifyInstance, amp: Amp, tail: ConsoleTail, 
     const allowed = await (amp.hasPermission ? amp.hasPermission(BACKUP_PERMISSION) : amp.call<boolean>("Core", "CurrentSessionHasPermission", { PermissionNode: BACKUP_PERMISSION })).catch(() => false);
     if (allowed !== true) {
       await audit({ userId: req.caller.userId, action: "server.backup", params: {}, result: "DENIED", detail: "AMP permission missing" });
-      return reply.code(403).send({ error: { code: "forbidden", message: `AMP's webapp user may not take backups. Grant it "${BACKUP_PERMISSION}" in AMP, or use AMP's own backup schedule.` } });
+      return reply.code(403).send({ error: { code: "forbidden", message: `AMP's webapp user may not take backups. Grant it "${BACKUP_PERMISSION}" in AMP and Redeploy the stack (the portal sees a new permission only from its next start), or use AMP's own backup schedule.` } });
     }
     // The answer is the job, not the backup: it counts once AMP lists it (status/backup-watch.ts).
     try {

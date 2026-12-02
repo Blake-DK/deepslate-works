@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -133,8 +134,9 @@ namespace DeepslateWorks
                 }
         }
 
-        /// <summary>Expand-Archive -Force: every file of the zip under dest, over what is there. Nothing outside dest.</summary>
-        public static void ExtractZip(string zip, string dest)
+        /// <summary>Expand-Archive -Force: every file of the zip under dest, over what is there. Nothing outside dest.
+        /// With folders named, only what lands inside one of them; the rest is left out.</summary>
+        public static void ExtractZip(string zip, string dest, params string[] onlyUnder)
         {
             Directory.CreateDirectory(dest);
             var root = Path.GetFullPath(dest).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
@@ -143,6 +145,7 @@ namespace DeepslateWorks
                 {
                     var target = Path.GetFullPath(Path.Combine(root, e.FullName));
                     if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new IOException("the zip names a file outside its folder: " + e.FullName);
+                    if (onlyUnder.Length > 0 && !onlyUnder.Any(d => target.StartsWith(root + d + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))) { Log.Line("left out of the zip: " + e.FullName); continue; }
                     if (e.Name.Length == 0) { Directory.CreateDirectory(target); continue; }
                     Directory.CreateDirectory(Path.GetDirectoryName(target));
                     if (File.Exists(target)) File.SetAttributes(target, FileAttributes.Normal);

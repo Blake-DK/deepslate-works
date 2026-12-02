@@ -2,6 +2,7 @@ import { loadCurrentUser } from "@/server/auth/session";
 import { bearer, userFromLauncherToken } from "@/server/launcher";
 import { apiFetch, ApiError } from "@/server/api-client";
 import { RateLimiter } from "@/server/auth/rate-limit";
+import { fromAnotherSite } from "@/server/same-origin";
 
 export const dynamic = "force-dynamic";
 
@@ -28,9 +29,7 @@ export async function POST(req: Request) {
   const { user, viaToken } = await who(req);
   if (!user) return Response.json({ error: { code: "unauthorized", message: "Sign in first" } }, { status: 401 });
   // with a cookie, only from this site's own pages (a form elsewhere cannot wake the server as somebody)
-  const origin = req.headers.get("origin");
-  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
-  if (!viaToken && origin && host && new URL(origin).host !== host) return Response.json({ error: { code: "forbidden", message: "same-site only" } }, { status: 403 });
+  if (!viaToken && fromAnotherSite(req)) return Response.json({ error: { code: "forbidden", message: "same-site only" } }, { status: 403 });
   if (!limiter.allow(user.id)) return Response.json({ error: { code: "rate_limited", message: "Too many presses of Play. Wait a few minutes." } }, { status: 429 });
   try {
     return Response.json(await apiFetch("/server/wake", { method: "POST", body: {}, caller: { id: user.id, role: user.role } }));

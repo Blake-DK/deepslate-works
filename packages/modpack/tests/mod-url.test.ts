@@ -28,8 +28,12 @@ describe("modUrlProblem", () => {
 
 describe("lintLock", () => {
   it("names every file not on the CDN, and only those", () => {
-    const files = [{ slug: "sodium", url: CDN }, { slug: "bad", url: "https://example.com/bad.jar" }] as LockEntry[];
+    const files = [{ slug: "sodium", filename: "sodium.jar", url: CDN }, { slug: "bad", filename: "bad.jar", url: "https://example.com/bad.jar" }] as LockEntry[];
     expect(lintLock({ files })).toEqual([{ level: "error", message: "lock: bad: not on https://cdn.modrinth.com or this site's /downloads/mods/: https://example.com/bad.jar" }]);
+  });
+  it("names a file whose name is a path: Build would write it outside mods/", () => {
+    const files = [{ slug: "out", filename: "../../x.jar", url: CDN }, { slug: "up", filename: "..", url: CDN }, { slug: "ok", filename: "Mod [v1] it's.jar", url: CDN }] as LockEntry[];
+    expect(lintLock({ files }).map((i) => i.message)).toEqual(["lock: out: not a plain file name: ../../x.jar", "lock: up: not a plain file name: .."]);
   });
 });
 

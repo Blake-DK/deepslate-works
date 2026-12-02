@@ -292,8 +292,8 @@ describe("Lock refuses such a pack and writes nothing", () => {
     return { id, project_id: projectId, version_number: number, version_type: "release", date_published: `2026-10-0${number === "26.6.0" ? 5 : 1}`, loaders: ["neoforge"], game_versions: ["1.21.1"], dependencies: [], files: [{ url, filename, primary: true, size: body.length, hashes: { sha512: sha(body), sha1: sha(body, "sha1") } }] };
   };
 
-  // The jars are built once for the whole describe: modrinth.ts keeps every answer it was given (with each file's
-  // sha512) for the rest of the run, and a zip carries the time it was made, so jars built again for the next test can
+  // The jars are built once for the whole describe: modrinth.ts kept every answer it was given (with each file's
+  // sha512) for the rest of the run when this was written (it now forgets them at each Lock), and a zip carries the time it was made, so jars built again for the next test can
   // differ from the sha512 it remembers ("opac-0.31.6.jar: sha512 mismatch", on CI when the tests ran a second apart).
   let bodies: { m266: Buffer; m265: Buffer; opac: Buffer } | null = null;
 
@@ -337,6 +337,13 @@ describe("Lock refuses such a pack and writes nothing", () => {
     const { lock, warnings } = await buildLock(manifest("Q1tuMQBB"), { configDir: path.join(dir, "none"), jarCache: path.join(dir, "jars") });
     expect(lock.files.map((f) => `${f.slug} ${f.versionNumber}`)).toEqual(["open-parties-and-claims 0.31.6", "xaeros-minimap 26.5.0"]);
     expect(warnings).toEqual([]);
+  });
+  it("each Lock asks Modrinth afresh, so a version published since the last one is seen", async () => {
+    await buildLock(manifest("Q1tuMQBB"), { configDir: path.join(dir, "none") });
+    const asked = vi.mocked(fetch).mock.calls.length;
+    expect(asked).toBeGreaterThan(0);
+    await buildLock(manifest("Q1tuMQBB"), { configDir: path.join(dir, "none") });
+    expect(vi.mocked(fetch).mock.calls.length).toBe(asked * 2);
   });
   it("without a jar cache nothing is looked into, and Lock says so", async () => {
     const { warnings } = await buildLock(manifest("latest"), { configDir: path.join(dir, "none") });

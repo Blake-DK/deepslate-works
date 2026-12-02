@@ -91,6 +91,16 @@ describe("routes", () => {
     expect(audits).toEqual([]);
   });
 
+  it("takes 20 changes a minute from one admin, and says so in the site's own shape after that", async () => {
+    const { f, as } = app();
+    const add = () => f.inject({ method: "POST", url: "/router/routes", headers: as("ADMIN"), payload: {} });
+    for (let i = 0; i < 20; i++) expect((await add()).statusCode).toBe(400);
+    const r = await add();
+    expect(r.statusCode).toBe(429);
+    expect(r.json().error.code).toBe("rate_limited");
+    expect((await f.inject({ method: "GET", url: "/router", headers: as("ADMIN") })).statusCode).toBe(200); // reading is not limited here
+  });
+
   it("passes on what the dashboard refused, and audits the failure", async () => {
     const { f, as } = app();
     const r = await f.inject({ method: "POST", url: "/router/routes", headers: as("ADMIN"), payload: { hostname: "mc.dsw.test", port: 25573 } });

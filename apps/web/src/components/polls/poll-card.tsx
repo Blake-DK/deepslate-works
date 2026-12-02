@@ -23,7 +23,14 @@ type Props = {
  * One poll (planner 2026-10-02): the question, its options (with a picture, a link or a mod's card), Vote. After voting
  * the results; "Change my vote" while it is open. The same card on Home, the Play page and Votes.
  */
-export function PollCard({ poll: initial, showVoters = false, refreshAfter = false, className }: Props) {
+export function PollCard(props: Props) {
+  const p = props.poll;
+  // The card keeps the poll in state (a vote answers with the new one), so it starts again when the server's copy is
+  // edited, closed or voted on elsewhere. Not on other members' votes: that would wipe a half-made choice.
+  return <Card key={JSON.stringify([p.question, p.options, p.multiple, p.mustVote, p.open, p.closes, p.closed, p.mine])} {...props} />;
+}
+
+function Card({ poll: initial, showVoters = false, refreshAfter = false, className }: Props) {
   const router = useRouter();
   const [poll, setPoll] = useState(initial);
   const [picked, setPicked] = useState<string[]>(initial.mine ?? []);

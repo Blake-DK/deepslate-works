@@ -1,6 +1,19 @@
 # 11 · Status and handover
 
-## A review of the whole repository, and its fixes (2026-12-02, on a branch for a PR to `dev`, not deployed)
+## Deployed: the review's fixes, the dependency updates, Season 1's seal (2026-12-03, `main` `847f620`, PR #136)
+
+- **Live:** PR #135 (the change log entry) merged into `dev`; PR #136 (`dev` → `main`, everything `dev` held, nothing
+  held back on Alex's "yes, all of it") passed every check and was merged; `main`'s `ci` run published the api, web
+  and base images. Alex redeployed in Dockhand: web, api and backups started 07:17 UTC on `847f620`. Read at 07:27:
+  `/health` all ok (tunnel, AMP, rsync, Discord feed, bot and role), pack still `0.1.0+d3a83691` (no pack change in
+  this deploy, so no Build or Sync was needed). Alex's live check passed.
+- **Change log:** entry `2026-12-02-site-fixes` gets `live: true` in a follow-up PR; the deploy after that posts it.
+- **Season 1's seal** is in the code but builds only with s1: nothing about it runs on live yet.
+- **Not seen yet on live:** the first nightly dump taken by the backups image on PostgreSQL 18 (the dump read at 07:27
+  was from before the redeploy); a Build and Sync under the stricter Sync; the new per-caller rate limits under real
+  use. The app is still 3.6.8.
+
+## A review of the whole repository, and its fixes (2026-12-02, merged as PR #134; deployed 2026-12-03, above)
 
 - **Alex:** "do a full code review", then "fix 1-4", then "fix the rest". The review read `dev` (`6b9e19e`) by
   reading only; nothing was run against live or test. Twenty findings; the ones about security are in the private
@@ -62,7 +75,7 @@
   is in. `installer.yml` built and tested the app's part of the first commit on the PR.
 - **Not seen anywhere real:** none of it has run on test or live.
 
-## Season 1's seal, and the runbook for the Frontier (2026-12-01, on a PR to `dev`, not run anywhere)
+## Season 1's seal, and the runbook for the Frontier (2026-12-01, merged as PR #133; on live since 2026-12-03, not run)
 
 - **The planner's brief, on Alex's decisions of 2026-12-01:** docs/63 §6, all six as recommended; the opening moves to
   Tue 15 December 2026, 19:00 UK (end and finale unchanged). `s1.json`'s dates are not touched here.

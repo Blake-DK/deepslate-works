@@ -469,9 +469,10 @@ export const CHANGES: Change[] = [
   },
   {
     // The review of the whole repository (docs/11, 2026-12-02): what a player can see of it. Site only, so `live`
-    // goes on once the deploy's live check has passed.
+    // goes on once the deploy's live check has passed: passed 2026-12-03 (main 847f620).
     id: "2026-12-02-site-fixes",
     date: "2026-12-02",
+    live: true,
     lines: [
       "If a page can't be shown for a moment, it now says \"Something went wrong\" with a Try again button instead of a bare error page.",
       "Activity: picking a filter, Deaths say, no longer leaves the newest lines of the old filter on top of the list.",

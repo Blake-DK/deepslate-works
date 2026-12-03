@@ -98,7 +98,8 @@ namespace DeepslateWorks
         // Which Java the profile is pointed at: the launcher's own, one on PATH that is 21 or newer, or the one
         // downloaded on an earlier run. With none of them Path is null and Java 21 is downloaded. A Java on PATH
         // that is older, or that does not answer, is passed over and left alone: it never stops the install, and the
-        // profile never points at it.
+        // profile never points at it. The downloaded one must answer as 21 or newer too: one whose unpacking was cut
+        // short has a java.exe and does not start, and it is downloaded again.
         public static JavaChoice SelectJava(string bundled, string onPath, string runtimeDir)
         {
             if (Exists(bundled)) return new JavaChoice { Path = bundled, Source = "the launcher's own", Say = "Using the launcher's own Java" };
@@ -112,7 +113,7 @@ namespace DeepslateWorks
             }
             string found = null;
             if (!string.IsNullOrEmpty(runtimeDir) && Directory.Exists(runtimeDir)) found = FirstJavaIn(runtimeDir);
-            if (found != null) return new JavaChoice { Path = found, Source = "downloaded on an earlier run", Say = "Using the Java we downloaded last time", PassedOver = passedOver };
+            if (found != null && GetJavaMajor(GetJavaVersionText(found)) >= 21) return new JavaChoice { Path = found, Source = "downloaded on an earlier run", Say = "Using the Java we downloaded last time", PassedOver = passedOver };
             return new JavaChoice { PassedOver = passedOver };
         }
     }

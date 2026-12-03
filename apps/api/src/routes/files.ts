@@ -6,6 +6,7 @@ import { audit } from "../audit.js";
 import { getSection } from "../settings.js";
 import { chunks, FileError, list, preview, stat } from "../files/browse.js";
 import { contentType, downloadName } from "../files/paths.js";
+import { READ_LIMIT, limited } from "./limited.js";
 
 // docs/16 §3: GET only. Admin only. Every download is recorded.
 function fail(reply: FastifyReply, e: unknown) {
@@ -13,8 +14,12 @@ function fail(reply: FastifyReply, e: unknown) {
   return reply.code(502).send({ error: { code: "amp_error", message: e instanceof Error ? e.message : String(e) } });
 }
 
-export function fileRoutes(app: FastifyInstance, amp: Amp) {
-  app.get("/files/list", async (req, reply) => {
+export function fileRoutes(root: FastifyInstance, amp: Amp) {
+  limited(root, (app) => routes(app, amp));
+}
+
+function routes(app: FastifyInstance, amp: Amp) {
+  app.get("/files/list", { config: { rateLimit: READ_LIMIT } }, async (req, reply) => {
     if (!(await requireAdmin(req, reply))) return;
     try {
       const f = await getSection("files");
@@ -24,7 +29,7 @@ export function fileRoutes(app: FastifyInstance, amp: Amp) {
     }
   });
 
-  app.get("/files/read", async (req, reply) => {
+  app.get("/files/read", { config: { rateLimit: READ_LIMIT } }, async (req, reply) => {
     if (!(await requireAdmin(req, reply))) return;
     try {
       const f = await getSection("files");
@@ -34,7 +39,7 @@ export function fileRoutes(app: FastifyInstance, amp: Amp) {
     }
   });
 
-  app.get("/files/download", async (req, reply) => {
+  app.get("/files/download", { config: { rateLimit: READ_LIMIT } }, async (req, reply) => {
     if (!(await requireAdmin(req, reply))) return;
     const asked = (req.query as { path?: string }).path ?? "";
     try {

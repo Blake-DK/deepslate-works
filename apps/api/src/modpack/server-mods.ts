@@ -5,7 +5,7 @@ import { db } from "../db.js";
 import { audit } from "../audit.js";
 import { chunks, stat } from "../files/browse.js";
 import { readShippedLock } from "./ship.js";
-import { missingOnServer, type Capture } from "./verify.js";
+import { missingOnServer, restartOwedFor, type Capture } from "./verify.js";
 
 // 2.1.0 (kanefinch's TaCZ kick, 2026-10-01): which mod files the server really loaded at its last start, against the
 // set PCs are given. A mod the server loads that registers network channels has to be on every PC as well, or NeoForge
@@ -114,6 +114,12 @@ export class ServerMods {
     if (problems.length || missing.length) await audit({ action: "modpack.serverMods", params: { files: loaded.length, problems: problems.map((p) => `${p.filename}: ${p.why}`).slice(0, 20), missing: missing.map((m) => m.filename).slice(0, 20) }, result: "FAILED" });
     return { at, files: loaded, problems, expected, missing, source, modIds };
   }
+}
+
+/** restartOwedFor (verify.ts) for the server's last start as it was written down (Setting "_serverMods"). */
+export async function restartOwed(repoDir: string, jars: string[]): Promise<string[]> {
+  const value = (await db.setting.findUnique({ where: { key: SERVER_MODS_KEY } }))?.value as { files?: Loaded[] } | null | undefined;
+  return restartOwedFor(Array.isArray(value?.files) ? value.files : [], (await readShippedLock(repoDir)) as unknown as LockLike, jars);
 }
 
 /**

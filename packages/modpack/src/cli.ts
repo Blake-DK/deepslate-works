@@ -11,6 +11,7 @@ import { buildItems } from "./items";
 import { prepareExtrasLock, type ExtrasLock } from "./extras";
 import type { Manifest } from "./schema";
 import { buildSeasons, loadSeasons, readShip, shipNotice } from "./seasons";
+import { lintSeals } from "./seal";
 import { buildBuilds } from "./builds";
 import { designFile, designPrompt } from "./design-cli";
 import { checkExtrasDependencies, checkPackDependencies, jarModsOnDisk, readLockJars, type DepProblem } from "./deps";
@@ -100,7 +101,10 @@ async function main() {
       // the season files too (docs/20 §4): a duplicate title or an unchecked entity stops CI as a bad mods.json does
       const seasons = await loadSeasons(P.seasons, P.items);
       for (const i of seasons.issues) log(`ERROR season ${i.season}: ${i.message}`);
-      const errors = issues.filter((i) => i.level === "error").length + seasons.issues.length;
+      // docs/63 §3: a seal read from other jars than the lock's
+      const seals = lock ? await lintSeals(P.seal, lock) : [];
+      for (const m of seals) log(`ERROR ${m}`);
+      const errors = issues.filter((i) => i.level === "error").length + seasons.issues.length + seals.length;
       log(`${P.manifest}: ${manifest ? `${manifest.mods.length} mods, ` : ""}${errors} error(s), ${issues.length - issues.filter((i) => i.level === "error").length} warning(s);${lock ? ` lock: ${lock.files.length} files;` : ""} ${seasons.seasons.length} season file(s), current ${seasons.index.current ?? "none"}, to the server: ${seasons.index.ship.join(", ") || "none"}`);
       process.exit(errors ? 1 : 0);
     }

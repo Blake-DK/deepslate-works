@@ -9,3 +9,4 @@ export * from "./build";
 export * from "./download";
 export * from "./extras";
 export * from "./seasons";
+export * from "./seal";

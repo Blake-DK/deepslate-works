@@ -3,6 +3,7 @@ import { z } from "zod";
 import { audit } from "../audit.js";
 import { requireAdmin } from "../auth.js";
 import { RouterError, type RouterDash } from "../router/client.js";
+import { ACTION_LIMIT, limited } from "./limited.js";
 
 // Admin → Server → Router (Alex, 2026-10-07): the mc-router dashboard's routes, who is on, recent logins, and adding or
 // removing a route. Admins only, every request; the two changes are named and audited here. The dashboard itself stays
@@ -33,7 +34,11 @@ function refuse(reply: FastifyReply, e: unknown) {
 /** docs/42: the test server's api reads the one mc-router both servers share, and never changes it. */
 const TEST_READ_ONLY = "The test site never changes mc-router, which the live server shares: add or remove addresses on the live site.";
 
-export function routerRoutes(app: FastifyInstance, dash: RouterDash, serverAddress?: string, readOnly = false) {
+export function routerRoutes(root: FastifyInstance, dash: RouterDash, serverAddress?: string, readOnly = false) {
+  limited(root, (app) => routes(app, dash, serverAddress, readOnly));
+}
+
+function routes(app: FastifyInstance, dash: RouterDash, serverAddress: string | undefined, readOnly: boolean) {
   const keep = protectedHost(serverAddress);
   const readOnlyHere = async (req: FastifyRequest, reply: FastifyReply, action: string, params: Record<string, string | number>) => {
     if (!readOnly) return false;
@@ -51,7 +56,7 @@ export function routerRoutes(app: FastifyInstance, dash: RouterDash, serverAddre
     }
   });
 
-  app.post("/router/routes", async (req, reply) => {
+  app.post("/router/routes", { config: { rateLimit: ACTION_LIMIT } }, async (req, reply) => {
     if (!(await requireAdmin(req, reply))) return;
     const b = addBody.safeParse(req.body ?? {});
     if (!b.success) return reply.code(400).send({ error: { code: "validation", message: b.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ").slice(0, 300) } });
@@ -67,7 +72,7 @@ export function routerRoutes(app: FastifyInstance, dash: RouterDash, serverAddre
     return { ok: true };
   });
 
-  app.delete<{ Params: { hostname: string } }>("/router/routes/:hostname", async (req, reply) => {
+  app.delete<{ Params: { hostname: string } }>("/router/routes/:hostname", { config: { rateLimit: ACTION_LIMIT } }, async (req, reply) => {
     if (!(await requireAdmin(req, reply))) return;
     const h = hostnameSchema.safeParse(req.params.hostname);
     if (!h.success) return reply.code(400).send({ error: { code: "validation", message: "hostname: a hostname such as play.example.com" } });

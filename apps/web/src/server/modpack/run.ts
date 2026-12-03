@@ -1,6 +1,6 @@
 import "server-only";
 import { rename, writeFile } from "node:fs/promises";
-import { buildLock, diffLocks, lintManifest, lockExtras, type LockFile } from "modpack";
+import { buildLock, diffLocks, lintManifest, lockExtras } from "modpack";
 import { getManifest, commitManifest } from "./manifest";
 import { getFullLock, getLock, P } from "./lock";
 import { apiFetch, apiStream } from "@/server/api-client";
@@ -10,7 +10,6 @@ export type Cmd = "lock" | "build" | "sync" | "sync-dry";
 export const CMDS: Cmd[] = ["lock", "build", "sync", "sync-dry"];
 
 let running: Cmd | null = null;
-export const isRunning = () => running;
 
 /** Runs one modpack command, streaming log lines. Only one at a time. */
 export async function* runModpack(cmd: Cmd, admin: { id: string; displayName: string; role: "ADMIN" | "PLAYER" }): AsyncGenerator<string> {
@@ -114,5 +113,3 @@ export async function modpackStatus() {
     }),
   };
 }
-
-export type LockInfo = LockFile;

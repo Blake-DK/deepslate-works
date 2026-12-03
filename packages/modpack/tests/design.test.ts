@@ -122,10 +122,10 @@ describe("parseRecipe", () => {
   it("refuses what is not a recipe: no JSON, an unknown step, a field it does not know, a ground above the top", () => {
     expect(() => parseRecipe("here is your temple: {", BLOCKS)).toThrow("the recipe is not JSON");
     expect(refused([{ op: "sphere", base: [1, 1, 1], radius: 1, with: STONE }])).toMatch(/^step 1, op: Invalid discriminator value/);
-    expect(refused([{ op: "box", from: [0, 0, 0], to: [1, 1, 1], with: STONE, hollw: true }])).toMatch(/^step 1: Unrecognized key\(s\) in object: 'hollw'/);
+    expect(refused([{ op: "box", from: [0, 0, 0], to: [1, 1, 1], with: STONE, hollw: true }])).toMatch(/^step 1: Unrecognized key: "hollw"/);
     expect(refused([{ op: "set", at: [[0, 0, 0]], with: STONE }], { ground: 8 })).toBe("ground is 8, but the build is only 8 high (0 to 7)");
     expect(refused([{ op: "set", at: [[0, 0, 0]], with: STONE }], { name: "Temple!" })).toMatch(/^name: a-z, 0-9 and _/);
-    expect(refused([{ op: "set", at: [[0, 0, 0]], with: STONE }], { size: { x: 129, y: 8, z: 8 } })).toMatch(/^size\.x: Number must be less than or equal to 128/);
+    expect(refused([{ op: "set", at: [[0, 0, 0]], with: STONE }], { size: { x: 129, y: 8, z: 8 } })).toMatch(/^size\.x: Too big: expected number to be <=128/);
   });
   it("keeps to the limits: steps as written, steps unrolled, blocks, bytes", () => {
     const one = { op: "set", at: [[0, 0, 0]], with: STONE };

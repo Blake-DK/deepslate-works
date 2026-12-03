@@ -11,6 +11,11 @@ export const PRIVATE_PATH = "/downloads/mods/";
 /** A private jar's file name: one plain name, no folders. */
 export const PRIVATE_JAR = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,150}\.jar$/;
 
+/** Why a lock entry's file name may not be written, or null: one plain name, never a path. Build joins it to mods/. */
+export function modFileProblem(filename: string): string | null {
+  return filename && filename !== "." && filename !== ".." && !/[\\/]/.test(filename) ? null : `not a plain file name: ${filename}`;
+}
+
 /** The lock's address for a private jar: on the site that hands out the lock, whichever that is. */
 export const privateUrl = (filename: string) => `${PRIVATE_PATH}${filename}`;
 

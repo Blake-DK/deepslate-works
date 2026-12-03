@@ -7,6 +7,8 @@ import { requireAdmin } from "../auth.js";
 import { audit } from "../audit.js";
 import type { Env } from "../env.js";
 import { runBuild, type BuildTarget } from "../modpack/build.js";
+import { ACTION_LIMIT, limited } from "./limited.js";
+import { busy } from "./modpack.js";
 
 // Branding (planner, 2026-10-01). Web sends the picked logo's bytes (one of branding/logo-options, or an upload it has
 // already checked); api keeps it as dist/branding/source.* and makes every size with `modpack build branding`, then
@@ -30,10 +32,13 @@ export function motdValue(line1: string, line2: string): string {
   return [clean(line1), clean(line2)].filter(Boolean).join("\n");
 }
 
-export function brandingRoutes(app: FastifyInstance, env: Env, amp: Amp, build: typeof runBuild = runBuild) {
-  let busy = false;
+export function brandingRoutes(root: FastifyInstance, env: Env, amp: Amp, build: typeof runBuild = runBuild) {
+  limited(root, (app) => routes(app, env, amp, build));
+}
 
-  app.post("/branding/logo", async (req, reply) => {
+function routes(app: FastifyInstance, env: Env, amp: Amp, build: typeof runBuild) {
+  // the body is base64 of a picture of up to 2 MB, more than Fastify's 1 MiB
+  app.post("/branding/logo", { bodyLimit: 3 * 1024 * 1024, config: { rateLimit: ACTION_LIMIT } }, async (req, reply) => {
     if (!(await requireAdmin(req, reply))) return;
     const b = logoBody.safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: { code: "validation", message: "choice, kind (svg|png), data (base64)" } });
@@ -41,8 +46,9 @@ export function brandingRoutes(app: FastifyInstance, env: Env, amp: Amp, build: 
     if (data.length === 0 || data.length > MAX_LOGO) return reply.code(400).send({ error: { code: "validation", message: "The picture is empty or larger than 2 MB." } });
     if (b.data.kind === "png" && data.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") return reply.code(400).send({ error: { code: "validation", message: "That is not a PNG." } });
     if (b.data.kind === "svg" && !/<svg[\s>]/.test(data.subarray(0, 4096).toString("utf8"))) return reply.code(400).send({ error: { code: "validation", message: "That is not an SVG." } });
-    if (busy) return reply.code(409).send({ error: { code: "busy", message: "A logo is being made already." } });
-    busy = true;
+    // the three builds write dist/, as Build does, and Sync reads it
+    const held = busy.take("build", req.caller.userId);
+    if (!held.ok) return reply.code(409).send({ error: { code: "busy", message: held.message } });
     const lines: string[] = [];
     try {
       const dir = path.join(env.REPO_DIR, "dist", "branding");
@@ -63,7 +69,7 @@ export function brandingRoutes(app: FastifyInstance, env: Env, amp: Amp, build: 
       await audit({ userId: req.caller.userId, action: "branding.logo", params: { choice: b.data.choice }, result: ok ? "OK" : "FAILED", detail: ok ? null : lines.slice(-3).join(" | ") });
       return ok ? { ok, lines } : reply.code(500).send({ error: { code: "build_failed", message: lines.slice(-3).join(" | ") || "the build failed" }, lines });
     } finally {
-      busy = false;
+      busy.release(held.token);
     }
   });
 

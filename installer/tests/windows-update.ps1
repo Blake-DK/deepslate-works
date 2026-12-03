@@ -28,6 +28,7 @@ $roaming = $env:APPDATA
 $game = Join-Path $roaming ".minecraft-deepslate-works"
 $mc = Join-Path $roaming ".minecraft"
 foreach ($d in @($appHome, (Join-Path $game "mods"), (Join-Path $mc "versions\neoforge-21.1.252"))) { [void][IO.Directory]::CreateDirectory($d) }
+[IO.File]::WriteAllText((Join-Path $mc "versions\neoforge-21.1.252\neoforge-21.1.252.json"), '{}')   # NeoForge counts as installed by its version file
 [IO.File]::WriteAllText((Join-Path $mc "launcher_profiles.json"), '{"profiles":{},"settings":{},"version":3}')
 [IO.File]::WriteAllText((Join-Path $game "launcher.json"), '{"token":"update-test-token-0123456789","savedAt":"2026-10-09T12:00:00"}')
 [IO.File]::WriteAllText((Join-Path $game "options.txt"), "renderDistance:12`r`n")

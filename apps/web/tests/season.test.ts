@@ -25,7 +25,7 @@ describe("the season's line", () => {
 
   it("before, during and after", () => {
     expect(seasonLine(seasonCurrent(s1, "upcoming", new Date("2026-11-25T12:00:00Z")), at)).toBe("Season 1 · First Blood opens Mon 30 Nov, 19:00.");
-    expect(seasonLine(seasonCurrent(s1, "running", new Date("2026-12-01T12:00:00Z")), at)).toBe("Season 1 · First Blood · week 1 of 4, 27 days left. Next: Iron Week, Fri 4 Dec, 19:00.");
+    expect(seasonLine(seasonCurrent(s1, "running", new Date("2026-12-01T12:00:00Z")), at)).toBe("Season 1 · First Blood · week 1 of 4, 27 days left. Next: a trial, Fri 4 Dec, 19:00.");
     expect(seasonLine(seasonCurrent(s1, "running", new Date("2026-12-28T12:00:00Z")), at)).toBe("Season 1 · First Blood · week 4 of 4, ends today. This week's trial: Iron Week.");
     expect(seasonLine(seasonCurrent(s1, "ended", new Date("2026-12-29T12:00:00Z")), at)).toBe("Season 1 · First Blood is over. The results are on the Season page.");
     expect(seasonLine(seasonCurrent(s1, null, new Date()), at)).toBeNull();

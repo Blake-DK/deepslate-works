@@ -6,7 +6,7 @@ import { getSection } from "../settings.js";
 import { readOptions, tallyPoll } from "../shared/polls.js";
 import { SYNCED_KEY } from "../players/pack.js";
 import { SERVER_MODS_KEY } from "../modpack/server-mods.js";
-import type { FeedState, FeedStore, PostRow } from "./announcer.js";
+import type { FeedState, FeedStore, LeftOut, PostRow } from "./announcer.js";
 import { chatStaysInGame } from "../shared/chat-relay.js";
 import type { PollView } from "./lines.js";
 import { currentSeasonId, readSeasonFile, seasonsDir } from "../seasons/files.js";
@@ -68,6 +68,15 @@ async function ballotView(id: string): Promise<PollView | null> {
   };
 }
 
+/** Pure: the feed's state as the Setting row holds it; anything that is not of the expected shape is left out. */
+export function readState(value: unknown): FeedState | null {
+  const v = value as Partial<FeedState> | null | undefined;
+  if (!v || typeof v !== "object") return null;
+  const l = v.leftOut as Partial<LeftOut> | null | undefined;
+  const leftOut = l && typeof l === "object" && typeof l.count === "number" && typeof l.since === "string" && (typeof l.last === "string" || l.last === null) ? { count: l.count, since: l.since, last: l.last } : null;
+  return { cursor: typeof v.cursor === "string" ? v.cursor : null, hash: typeof v.hash === "string" ? v.hash : "", refused: v.refused && typeof v.refused === "object" ? v.refused : {}, log: Array.isArray(v.log) ? v.log.slice(0, 20) : [], ...(leftOut ? { leftOut } : {}) };
+}
+
 export function prismaFeedStore(portal: string, repoDir?: string): FeedStore {
   let loadedCache: { at: number; ids: ReadonlySet<string> | null } | null = null;
   return {
@@ -88,9 +97,7 @@ export function prismaFeedStore(portal: string, repoDir?: string): FeedStore {
       return db.event.findMany({ where: { id: { gt: id } }, orderBy: { id: "asc" }, take: limit, select: { id: true, at: true, kind: true, actor: true, message: true, meta: true } });
     },
     async loadState() {
-      const v = (await db.setting.findUnique({ where: { key: STATE_KEY } }))?.value as Partial<FeedState> | null | undefined;
-      if (!v || typeof v !== "object") return null;
-      return { cursor: typeof v.cursor === "string" ? v.cursor : null, hash: typeof v.hash === "string" ? v.hash : "", refused: v.refused && typeof v.refused === "object" ? v.refused : {}, log: Array.isArray(v.log) ? v.log.slice(0, 20) : [] };
+      return readState((await db.setting.findUnique({ where: { key: STATE_KEY } }))?.value);
     },
     async saveState(s) {
       const value = s as unknown as Prisma.InputJsonValue;

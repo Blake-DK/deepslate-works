@@ -79,14 +79,14 @@ export type Recipe = z.infer<typeof RecipeSchema>;
 export type Marker = NonNullable<Recipe["markers"]>[number];
 
 /** "steps.3.steps.0.from" as "step 4.1, from". */
-function where(path: Array<string | number>): string {
+function where(path: ReadonlyArray<PropertyKey>): string {
   const steps: number[] = [];
   const rest: Array<string | number> = [];
   for (let i = 0; i < path.length; i++) {
     if (path[i] === "steps" && typeof path[i + 1] === "number" && rest.length === 0) {
       steps.push((path[i + 1] as number) + 1);
       i++;
-    } else rest.push(path[i]!);
+    } else rest.push(typeof path[i] === "symbol" ? String(path[i]) : (path[i] as string | number));
   }
   const head = steps.length ? `step ${steps.join(".")}` : "";
   const tail = rest.join(".");

@@ -60,8 +60,7 @@ namespace DeepslateWorks
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var tmp = path + ".new";
             File.WriteAllText(tmp, Write(value, indented), new UTF8Encoding(false));
-            if (File.Exists(path)) File.Delete(path);
-            File.Move(tmp, path);
+            Engine.MoveOver(tmp, path);   // in one step: never a moment with no file
         }
 
         static object Convert(object v)

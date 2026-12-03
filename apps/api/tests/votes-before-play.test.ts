@@ -59,6 +59,10 @@ vi.mock("../src/db.js", () => {
       },
       vote: { count: async () => 0 },
       announcement: { create: async ({ data }: { data: { body: string } }) => void state.news.push(data.body) },
+      // closeDuePolls: the claim and the news in one transaction
+      async $transaction(this: unknown, fn: (tx: unknown) => unknown) {
+        return fn(this);
+      },
     },
   };
 });

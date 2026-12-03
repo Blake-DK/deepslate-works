@@ -5,24 +5,31 @@ import type { Amp } from "../amp/client.js";
 import type { Env } from "../env.js";
 import { requireAdmin } from "../auth.js";
 import { BUILD_TARGETS, runBuild, type BuildEvent } from "../modpack/build.js";
+import { restartOwed } from "../modpack/server-mods.js";
 import { syncServer } from "../modpack/sync.js";
 import { recordSynced } from "../players/pack.js";
 import { getSection } from "../settings.js";
 import { chatSafe } from "../actions/registry.js";
 import { OneAtATime } from "../modpack/busy.js";
+import { ACTION_LIMIT, limited } from "./limited.js";
 
-// Build writes dist/, sync reads it: one of them at a time, and a second caller is told who holds it.
-const busy = new OneAtATime();
+// Build writes dist/, sync reads it: one of them at a time, and a second caller is told who holds it. A logo save
+// builds too (routes/branding.ts), so it takes the same hold.
+export const busy = new OneAtATime();
 
-export function modpackRoutes(app: FastifyInstance, env: Env, amp: Amp, build: typeof runBuild = runBuild, beforeRestart: () => Promise<unknown> = async () => undefined) {
-  app.post("/modpack/sync", async (req, reply) => {
+export function modpackRoutes(root: FastifyInstance, env: Env, amp: Amp, build: typeof runBuild = runBuild, beforeRestart: () => Promise<unknown> = async () => undefined) {
+  limited(root, (app) => routes(app, env, amp, build, beforeRestart));
+}
+
+function routes(app: FastifyInstance, env: Env, amp: Amp, build: typeof runBuild, beforeRestart: () => Promise<unknown>) {
+  app.post("/modpack/sync", { config: { rateLimit: ACTION_LIMIT } }, async (req, reply) => {
     if (!(await requireAdmin(req, reply))) return;
     const body = z.object({ packVersion: z.string().max(64).optional(), dryRun: z.boolean().optional() }).safeParse(req.body ?? {});
     if (!body.success) return reply.code(400).send({ error: { code: "validation", message: "bad body" } });
     const held = busy.take("sync", req.caller.userId);
     if (!held.ok) return reply.code(409).send({ error: { code: "busy", message: held.message } });
     try {
-      const res = await syncServer(env, amp, { dryRun: body.data.dryRun, beforeRestart });
+      const res = await syncServer(env, amp, { dryRun: body.data.dryRun, beforeRestart, notLoaded: (jars) => restartOwed(env.REPO_DIR, jars) });
       req.log.info({ ok: res.ok, restarted: res.restarted, dryRun: Boolean(body.data.dryRun), packVersion: body.data.packVersion, by: req.caller.userId }, "modpack sync");
       // docs/14 "Play first": from now on this is the pack a member's run of Play has to have installed
       if (res.ok && !body.data.dryRun) await recordSynced().catch((err) => req.log.warn({ err: String(err) }, "could not record the synced pack"));
@@ -33,7 +40,7 @@ export function modpackRoutes(app: FastifyInstance, env: Env, amp: Amp, build: t
   });
 
   // Streams newline-delimited JSON: {"line": "..."} as the CLI prints, then {"done": true, "ok", "code"}.
-  app.post("/modpack/build", async (req, reply) => {
+  app.post("/modpack/build", { config: { rateLimit: ACTION_LIMIT } }, async (req, reply) => {
     if (!(await requireAdmin(req, reply))) return;
     const body = z.object({ target: z.enum(BUILD_TARGETS).default("all") }).safeParse(req.body ?? {});
     if (!body.success) return reply.code(400).send({ error: { code: "validation", message: "target: all|config|server|installer|items" } });

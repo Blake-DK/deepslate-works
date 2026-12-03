@@ -172,6 +172,23 @@ describe("backups count once AMP lists them", () => {
     watch.stop();
   });
 
+  it("a job that could not be written down is still looked for, and does not hold the next backup up for ever", async () => {
+    let list: Array<Record<string, unknown>> = [];
+    const amp = new (class extends MockAmp {
+      override async call<T>(_m?: string, method?: string): Promise<T> {
+        return (method === "GetBackups" ? list : { Status: true }) as T;
+      }
+    })();
+    const watch = new BackupWatch(amp, { load: async () => null, save: async () => { throw new Error("the database is away"); } }, async () => {}, { now: () => new Date("2026-10-03T18:39:28Z"), pollMs: 5 });
+    const job = await watch.start("u1");
+    expect(job.phase).toBe("waiting");
+    list = [{ Name: job.title, TotalSizeBytes: 1_000 }];
+    await new Promise((r) => setTimeout(r, 50)); // the check that was scheduled before the save
+    expect(watch.job?.phase).toBe("listed");
+    expect((await watch.start("u1")).phase).toBe("waiting"); // not busy
+    watch.stop();
+  });
+
   it("after TakeBackup throws, the next request is not stuck busy", async () => {
     let throws = true;
     const { f, watch, as, calls } = setup({ takeThrows: () => throws });

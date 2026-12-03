@@ -97,12 +97,13 @@ export function seasonClock(s: SeasonFile, now: Date): { week: number; weeks: nu
 
 export type SeasonNext = { kind: ClearKind | "finale" | "end"; title: string; at: string };
 
-/** What opens next, and when: the nearest of a trial's or a boss's opening, the finale, the season's end. */
+/** What opens next, and when: the nearest of a trial's or a boss's opening, the finale, the season's end.
+ *  A trial or boss that has not opened is not named, here as on the Season page: this goes to every player. */
 export function nextUp(s: SeasonFile, now: Date): SeasonNext | null {
   const t = now.getTime();
   const all: SeasonNext[] = [
-    ...s.trials.map((x): SeasonNext => ({ kind: "trial", title: x.title, at: x.opensAt })),
-    ...s.bosses.filter((b) => b.opensAt).map((b): SeasonNext => ({ kind: "boss", title: b.title, at: b.opensAt! })),
+    ...s.trials.map((x): SeasonNext => ({ kind: "trial", title: "a trial", at: x.opensAt })),
+    ...s.bosses.filter((b) => b.opensAt).map((b): SeasonNext => ({ kind: "boss", title: "a boss", at: b.opensAt! })),
     ...(s.finale ? [{ kind: "finale" as const, title: s.finale.title, at: s.finale.at }] : []),
     { kind: "end", title: s.name, at: s.endsAt },
   ];

@@ -6,6 +6,7 @@ import type { Bot } from "../discord/bot.js";
 import type { Env } from "../env.js";
 import { botConfig } from "../discord/wire.js";
 import type { RoleSync } from "../discord/role.js";
+import { ACTION_LIMIT, limited } from "./limited.js";
 
 // View Channels, Send Messages, Send Messages in Threads, Embed Links, Read Message History, Add Reactions (docs/22 §7),
 // plus Create Public Threads (a forum post is a thread), Manage Messages (to pin the season's post, docs/22 §13) and
@@ -20,7 +21,11 @@ export function inviteLink(clientId: string, guild: string): string {
 
 // docs/21 §7 and docs/22 §7: Admin → Site settings → Discord. The webhook addresses and the token never leave api; the
 // card gets their state, the bot's name, the server's channels to pick from and the last 20 messages sent.
-export function discordRoutes(app: FastifyInstance, feed: Announcer, bot: Bot | null, env: Env, roles: RoleSync | null = null) {
+export function discordRoutes(root: FastifyInstance, feed: Announcer, bot: Bot | null, env: Env, roles: RoleSync | null = null) {
+  limited(root, (app) => routes(app, feed, bot, env, roles));
+}
+
+function routes(app: FastifyInstance, feed: Announcer, bot: Bot | null, env: Env, roles: RoleSync | null) {
   app.get("/discord", async (req, reply) => {
     if (!(await requireAdmin(req, reply))) return;
     const cfg = botConfig(env);
@@ -31,7 +36,7 @@ export function discordRoutes(app: FastifyInstance, feed: Announcer, bot: Bot | 
       role: roles?.view() ?? { state: "off" },
     };
   });
-  app.post("/discord/test", async (req, reply) => {
+  app.post("/discord/test", { config: { rateLimit: ACTION_LIMIT } }, async (req, reply) => {
     if (!(await requireAdmin(req, reply))) return;
     const body = z.object({ channel: z.enum(["feed", "admin", "updates"]) }).safeParse(req.body ?? {});
     if (!body.success) return reply.code(400).send({ error: { code: "validation", message: "channel: feed|admin|updates" } });

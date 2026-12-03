@@ -86,7 +86,7 @@ export function BuildsCard({ view, files = [], frontiers, mods = {}, builder = n
             <label className="flex items-center gap-2"><Check type="checkbox" name="sure" /> I&apos;m sure</label>
             <Button type="submit" size="sm" disabled={!view.running}>Capture</Button>
           </div>
-          <p className="text-muted-foreground">Up to {view.max.side} blocks a side. Chests are copied with what is in them, so empty them first; animals and mobs are left out. The two blocks straight above the lowest corner&apos;s column are used for a moment and left as air. Any name will do: &quot;Boss Temple&quot; is kept as boss_temple. A name used before is overwritten.</p>
+          <p className="text-muted-foreground">Up to {view.max.side} blocks a side and 48 high. Chests are copied with what is in them, so empty them first; animals and mobs are left out. The two blocks straight above the lowest corner&apos;s column are used for a moment and left as air. Any name will do: &quot;Boss Temple&quot; is kept as boss_temple. A name used before is overwritten.</p>
         </form>
 
         <div className="space-y-2">

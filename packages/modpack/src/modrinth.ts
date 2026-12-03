@@ -30,6 +30,9 @@ export type ModrinthVersion = {
 
 const cache = new Map<string, unknown>();
 
+/** Each Lock starts empty: the site's process lives for weeks, and a version published since it started must be seen. */
+export const clearModrinthCache = (): void => cache.clear();
+
 export async function modrinthGet<T>(path: string): Promise<T> {
   if (cache.has(path)) return cache.get(path) as T;
   let lastErr: unknown;

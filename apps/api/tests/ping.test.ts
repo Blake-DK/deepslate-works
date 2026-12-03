@@ -6,41 +6,41 @@ import { currentPings, PingWatch, whoToAsk, PING_STALE_MS } from "../src/status/
 import { toLive } from "../src/status/poller.js";
 import { actions, parsePlace } from "../src/actions/registry.js";
 
-// What TabTPS prints for `pingall` (PingCommand.pingMultiple): an empty line, a header, one line for each player,
-// an empty line, the average.
+// What spark prints for `spark ping --player <name>`: one line for the player, or that it has no ping data for them.
 
 describe("ping lines", () => {
   it("reads a player's ping, with and without what the log puts in front", () => {
-    expect(parse(" - bramble09: 23ms")).toEqual([{ type: "ping", name: "bramble09", ms: 23 }]);
-    expect(parse("[10:00:00] [Server thread/INFO] [minecraft/MinecraftServer]:  - m1_owl: 187ms")).toEqual([{ type: "ping", name: "m1_owl", ms: 187 }]);
-    expect(parse("- bramble09: 0ms")).toEqual([{ type: "ping", name: "bramble09", ms: 0 }]);
+    expect(parse("[\u26a1]: Player bramble09 has 23 ms ping.")).toEqual([{ type: "ping", name: "bramble09", ms: 23 }]);
+    expect(parse("[10:00:00] [Server thread/INFO] [minecraft/MinecraftServer]: [\u26a1]: Player m1_owl has 187 ms ping.")).toEqual([{ type: "ping", name: "m1_owl", ms: 187 }]);
+    expect(parse("[\u26a1]: Player bramble09 has 0 ms ping.")).toEqual([{ type: "ping", name: "bramble09", ms: 0 }]);
   });
   it("takes nothing a player types for one", () => {
-    expect(parse("<bramble09> - m1_owl: 5ms")).toEqual([{ type: "chat", name: "bramble09", text: "- m1_owl: 5ms" }]);
-    expect(parse("[Server] - m1_owl: 5ms")).toEqual([]);
-    expect(parse(" - m1_owl: fastms")).toEqual([]);
-    expect(parse(" - not a name!: 5ms")).toEqual([]);
+    expect(parse("<bramble09> Player m1_owl has 5 ms ping.")).toEqual([{ type: "chat", name: "bramble09", text: "Player m1_owl has 5 ms ping." }]);
+    expect(parse("[Server] Player m1_owl has 5 ms ping.")).toEqual([]);
+    expect(parse("[\u26a1]: Player m1_owl has fast ms ping.")).toEqual([]);
+    expect(parse("[\u26a1]: Player not a name! has 5 ms ping.")).toEqual([]);
+    expect(parse(" - m1_owl: 5ms")).toEqual([]); // TabTPS' line: it is out, and so is its pattern
   });
   it("knows what a round prints, so that it can be kept off the console page", () => {
-    for (const l of [" - bramble09: 23ms", "Average ping: 23ms (1 player)", "Average ping: 80ms (12 players)", "-------- TabTPS Player Pings --------", "[TabTPS] Player Pings"]) expect([l, isPingChatter(l)]).toEqual([l, true]);
-    for (const l of ["bramble09 joined the game", "<bramble09> what is my ping", "Overworld: 20.000 TPS (3.133 ms/tick)", "Done (1.2s)!"]) expect([l, isPingChatter(l)]).toEqual([l, false]);
+    for (const l of ["[\u26a1]: Player bramble09 has 23 ms ping.", "[\u26a1] Player bramble09 has 23 ms ping.", "[\u26a1]: Ping data is not available for 'bramble09'."]) expect([l, isPingChatter(l)]).toEqual([l, true]);
+    for (const l of ["bramble09 joined the game", "Average ping: 23ms (1 player)", "<bramble09> what is my ping", "Overworld: 20.000 TPS (3.133 ms/tick)", "Done (1.2s)!"]) expect([l, isPingChatter(l)]).toEqual([l, false]);
   });
   it("reaches whoever listens to the console, and stays out of the lines that are kept", () => {
     const tail = new ConsoleTail(new MockAmp(), () => {});
     const seen: Array<[string, number]> = [];
     tail.on((e) => { if (e.type === "ping") seen.push([e.name, e.ms]); });
     tail.ingest("bramble09 joined the game");
-    tail.ingest(" - bramble09: 41ms");
-    tail.ingest("Average ping: 41ms (1 player)");
+    tail.ingest("[\u26a1]: Player bramble09 has 41 ms ping.");
+    tail.ingest("[\u26a1]: Ping data is not available for 'm1_owl'.");
     expect(seen).toEqual([["bramble09", 41]]);
     expect(tail.lines).toEqual(["bramble09 joined the game"]);
   });
   it("keeps what a player says on the console page, whatever it looks like (R-31)", () => {
     const tail = new ConsoleTail(new MockAmp(), () => {});
     tail.ingest("----------", new Date(), { type: "Chat", source: "bramble09" });
-    tail.ingest("Average ping: 5ms (1 player)", new Date(), { type: "Chat", source: "bramble09" });
+    tail.ingest("Player m1_owl has 5 ms ping.", new Date(), { type: "Chat", source: "bramble09" });
     tail.ingest("----------", new Date(), { type: "Console", source: "Server thread/INFO" });
-    expect(tail.lines).toEqual(["----------", "Average ping: 5ms (1 player)"]);
+    expect(tail.lines).toEqual(["----------", "Player m1_owl has 5 ms ping."]);
   });
 });
 

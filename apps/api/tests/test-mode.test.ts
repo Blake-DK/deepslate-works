@@ -112,15 +112,17 @@ describe("the health watch on the test server (T7)", () => {
 });
 
 describe("the build on the test server (T5, T6)", () => {
-  const base = { API_SERVICE_TOKEN: TOKEN, DATABASE_URL: "postgresql://x:y@localhost:5432/z", SEASONS_SHIP: "s1" };
-  it("passes TEST_MODE and SEASONS_SHIP to the CLI only on the test server", () => {
+  const base = { API_SERVICE_TOKEN: TOKEN, DATABASE_URL: "postgresql://x:y@localhost:5432/z", SEASONS_SHIP: "s1", SEAL_OFF: "1" };
+  it("passes TEST_MODE, SEASONS_SHIP and SEAL_OFF (docs/63) to the CLI only on the test server", () => {
     const test = buildCommand(loadEnv({ ...base, TEST_MODE: "1" }), "all").env;
-    expect(test).toMatchObject({ TEST_MODE: "1", SEASONS_SHIP: "s1" });
+    expect(test).toMatchObject({ TEST_MODE: "1", SEASONS_SHIP: "s1", SEAL_OFF: "1" });
+    expect(buildCommand(loadEnv({ ...base, TEST_MODE: "1", SEAL_OFF: "" }), "all").env.SEAL_OFF).toBeUndefined();
   });
-  it("unset changes nothing: the live CLI gets neither, even with SEASONS_SHIP in api's environment", () => {
+  it("unset changes nothing: the live CLI gets none of them, even with them in api's environment", () => {
     const live = buildCommand(loadEnv(base), "all").env;
     expect(live.TEST_MODE).toBeUndefined();
     expect(live.SEASONS_SHIP).toBeUndefined();
+    expect(live.SEAL_OFF).toBeUndefined();
     expect(loadEnv({ API_SERVICE_TOKEN: TOKEN, DATABASE_URL: "x" }).TEST_MODE).toBe("0");
   });
 });

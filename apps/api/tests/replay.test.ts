@@ -224,6 +224,26 @@ describe("a permission the portal's AMP user does not have", () => {
     }
   });
 
+  it("an HTTP error from CurrentSessionHasPermission is an error, not a dead session: the word Session in its path costs no login", async () => {
+    const real = globalThis.fetch;
+    let logins = 0, asked = 0;
+    globalThis.fetch = (async (url: string | URL) => {
+      const u = String(url).replace(/^.*\/API\//, "");
+      if (u.endsWith("Core/Login")) return new Response(JSON.stringify({ success: true, sessionID: `s${++logins}` }), { status: 200, headers: { "content-type": "application/json" } });
+      if (u.endsWith("Core/CurrentSessionHasPermission")) { asked++; return new Response("", { status: 502 }); }
+      return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
+    }) as typeof fetch;
+    try {
+      const amp = new AmpClient({ url: "http://amp.invalid", username: "webapp", password: "x", instanceId: "0a1b2c3d-test" });
+      await expect(amp.hasPermission("Settings.MinecraftModule.Limits.SleepMode")).rejects.toThrow(/HTTP 502/);
+      expect(asked).toBe(1); // not asked a second time under a new session
+      expect(logins).toBe(1);
+      expect(amp.sessions).toBe(1);
+    } finally {
+      globalThis.fetch = real;
+    }
+  });
+
   it("asks again on a new session: a permission granted in AMP is seen after the api's next login", async () => {
     const real = globalThis.fetch;
     let logins = 0;

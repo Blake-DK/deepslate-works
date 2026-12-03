@@ -133,8 +133,6 @@ const RE = {
   // NeoForge 1.21.1, `neoforge tps` (lang key commands.neoforge.tps.overall / .dimension): "Overall: 20.000 TPS
   // (1.234 ms/tick)", "minecraft:overworld: 20.000 TPS (0.812 ms/tick)". DecimalFormat may write a comma.
   tps: /^(Overall|[a-z0-9_.-]{1,64}:[a-z0-9_./-]{1,64}|[A-Za-z][\w ]{0,40}): (\d{1,3}[.,]\d{1,3}) TPS \((\d{1,6}[.,]\d{1,3}) ms\/tick\)$/,
-  // TabTPS, `pingall`: " - Bramble09: 23ms", one line for each player, then "Average ping: 23ms (1 player)"
-  ping: new RegExp(`^-\\s+(${NAME}):\\s+(\\d{1,6})\\s?ms$`),
   death: new RegExp(
     `^(${NAME}) (` +
       "was (?:slain|shot|killed|blown up|fireballed|pummeled|impaled|squashed|skewered|struck by lightning|burned|burnt|frozen|stung|poked|pricked|squished|doomed|obliterated|roasted|sonically|skewered)\\b.*" +
@@ -203,7 +201,6 @@ export function isMapChatter(text: string): boolean {
   return message.trim() === "" || parseMapLine(message) !== null;
 }
 
-/** What a round of `pingall` prints. Read for the numbers, then kept out of the console page: it comes every 15 s. */
 /** A whole player as `data get entity` prints it: long, and for the inventory editor, not for the console page. */
 export function isEntityDump(text: string): boolean {
   return / has the following entity data: \{/.test(text);
@@ -286,7 +283,7 @@ export function isTpsLine(text: string): boolean {
 export function isPingChatter(text: string): boolean {
   const { message } = reduce(text);
   const t = message.trim();
-  return RE.sparkPing.test(t) || /^(?:\[\u26a1\]:?\s*)?Ping data is not available for '[A-Za-z0-9_]{3,16}'\.$/.test(t) || RE.ping.test(t) || /^Average ping: \d+\s?ms \(\d+ players?\)$/.test(t) || /^-* ?(?:\[?TabTPS\]? )?Player Pings ?-*$/.test(t) || /^-{6,}$/.test(t);
+  return RE.sparkPing.test(t) || /^(?:\[\u26a1\]:?\s*)?Ping data is not available for '[A-Za-z0-9_]{3,16}'\.$/.test(t) || /^-{6,}$/.test(t);
 }
 
 /**
@@ -476,7 +473,7 @@ export function parse(text: string, meta: Meta = {}, isPlayer?: (name: string) =
       return [];
     }
   }
-  if ((m = RE.sparkPing.exec(message.trim()) ?? RE.ping.exec(message.trim()))) return [{ type: "ping", name: m[1]!, ms: Number(m[2]) }];
+  if ((m = RE.sparkPing.exec(message.trim()))) return [{ type: "ping", name: m[1]!, ms: Number(m[2]) }];
   if ((m = RE.tps.exec(message.trim()))) {
     const [tps, mspt] = [Number(m[2]!.replace(",", ".")), Number(m[3]!.replace(",", "."))];
     return Number.isFinite(tps) && Number.isFinite(mspt) ? [{ type: "tps", scope: m[1] === "Overall" ? "overall" : m[1]!, tps, mspt }] : [];

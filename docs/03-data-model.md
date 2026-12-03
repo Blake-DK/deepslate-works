@@ -51,7 +51,7 @@ Players see `JOIN`, `LEAVE`, `DEATH`, `ADVANCEMENT`, `SERVER_START` and `SERVER_
 
 ## Roles and permissions
 
-Two roles, in `src/server/auth/can.ts`, which is the only place they are defined:
+Two roles. The code checks them with `requireAdmin()` and `requireUser()` (`src/server/auth/session.ts` in web, `src/auth.ts` in api); this table says who may do what:
 
 | Permission | PLAYER | ADMIN |
 |---|---|---|

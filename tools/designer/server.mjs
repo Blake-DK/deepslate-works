@@ -100,7 +100,7 @@ export function blockListText(list) {
   for (const b of Array.isArray(list?.blocks) ? list.blocks : []) {
     const id = typeof b?.id === "string" ? b.id : "";
     const kind = typeof b?.kind === "string" ? b.kind : "";
-    if (!ID.test(id) || (kind && (!WORD.test(kind) || !(kind in WHAT)))) continue;
+    if (!ID.test(id) || (kind && (!WORD.test(kind) || !Object.hasOwn(WHAT, kind)))) continue;
     by.set(kind, [...(by.get(kind) ?? []), id]);
   }
   const lines = ["## Blocks you may use", ""];

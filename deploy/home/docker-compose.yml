@@ -577,6 +577,7 @@ services:
       TEST_SUMMARY_TOKEN: ${TEST_SUMMARY_TOKEN:-}
       TEST_APP_TOKEN: ${TEST_APP_TOKEN:-}
       SEASONS_SHIP: ${TEST_SEASONS_SHIP:-}
+      SEAL_OFF: ${TEST_SEAL_OFF:-}
     volumes:
       - ${DEEPSLATE_DIR}/deploy/keys-test:/run/keys:ro
       - ${TEST_DIR:-/nonexistent}/dist:/repo/dist

@@ -10,10 +10,10 @@ export async function getGuideSource(): Promise<{ text: string; own: boolean }> 
   return own.trim() ? { text: own, own: true } : { text: DEFAULT_GUIDE, own: false };
 }
 
-/** docs/18: the guide with the parts about mods that are not switched on left out. */
+/** docs/18: the guide with the parts about mods that are not switched on, or are listed to admins only, left out. */
 export async function getGuide(): Promise<string> {
   const [{ text }, m] = await Promise.all([getGuideSource(), getManifest()]);
-  return filterGuide(text, { mods: new Set(m.mods.filter((x) => x.enabled).map((x) => x.slug)) });
+  return filterGuide(text, { mods: new Set(m.mods.filter((x) => x.enabled && !x.adminOnly).map((x) => x.slug)) });
 }
 
 /** The few steps shown on the sign-in page. From the admin's text if it has them, else from the guide as it ships. */

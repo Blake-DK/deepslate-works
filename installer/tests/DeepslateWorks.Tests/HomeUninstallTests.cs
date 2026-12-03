@@ -96,6 +96,31 @@ namespace DeepslateWorks.Tests
             Assert.Empty(again.Problems);
         }
 
+        [Fact] public void A_testers_test_game_goes_too()
+        {
+            var ur = S.P("pc [test]");
+            var t = NewFootprint(ur);
+            Write(Path.Combine(t.TestGameDir, @"mods\leaves.jar"), "x");
+            Write(Path.Combine(t.TestGameDir, @"screenshots\test.png"), "png");
+            File.WriteAllText(t.Profiles, Defaults.Replace("\"c3d4\":", "\"deepslate-works-test\":{\"name\":\"Deepslate Works TEST\",\"type\":\"custom\"},\"c3d4\":"));
+            var vanilla = Vanilla(ur);
+
+            var res = Uninstaller.Invoke(t, null, null, null, null);
+            Assert.Empty(res.Problems);
+            Assert.False(Directory.Exists(t.TestGameDir));
+            Assert.Equal("a1b2,c3d4", string.Join(",", J.Obj(Json.Parse(File.ReadAllText(t.Profiles)), "profiles").OrderedKeys));
+            Assert.Equal(vanilla, Vanilla(ur));
+            Assert.True(File.Exists(Path.Combine(t.Pictures, "test.png")));
+            Assert.Contains("2 screenshot", string.Join(" ", res.Kept));
+            Assert.Contains("the Deepslate Works TEST profile in the Minecraft Launcher", res.Removed);
+            Assert.Contains("the test game folder (the test server's mods and settings)", res.Removed);
+            Assert.False(Uninstaller.TestFootprint(t));
+
+            // the test game alone still counts as ours being on this PC
+            Directory.CreateDirectory(t.TestGameDir);
+            Assert.True(Uninstaller.TestFootprint(t));
+        }
+
         [Fact] public void The_running_exe_in_the_home_goes_after_this_process_has_ended()
         {
             var t = NewFootprint(S.P("pc [home]"));
@@ -163,6 +188,7 @@ namespace DeepslateWorks.Tests
         {
             var t = Uninstaller.GetTargets(@"C:\Users\x\AppData\Roaming", @"C:\Users\x\AppData\Local\DeepslateWorks", @"C:\Users\x\Desktop", @"C:\P", @"C:\Pics", "HKCU:");
             Assert.Equal(@"C:\Users\x\AppData\Roaming\.minecraft-deepslate-works", t.GameDir);
+            Assert.Equal(@"C:\Users\x\AppData\Roaming\.minecraft-deepslate-works-test", t.TestGameDir);
             Assert.Equal(@"C:\Users\x\AppData\Roaming\.minecraft\launcher_profiles.json", t.Profiles);
             Assert.Equal(@"HKCU:\Software\Classes\deepslate", t.HandlerKey);
             Assert.Equal(@"HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\DeepslateWorks", t.UninstallKey);

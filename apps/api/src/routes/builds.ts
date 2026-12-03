@@ -4,9 +4,10 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import type { Amp } from "../amp/client.js";
 import type { ConsoleTail } from "../amp/console.js";
-import { BUILD_DIMENSION, BUILD_NAME, MAX_BUILD_PIECES, MAX_BUILD_SIDE, buildBox, buildPieces, type ActionCtx, type Block } from "../actions/registry.js";
+import { PIECE, BUILD_DIMENSION, BUILD_NAME, MAX_BUILD_PIECES, MAX_BUILD_SIDE, buildBox, buildPieces, type ActionCtx, type Block } from "../actions/registry.js";
 import { runAction } from "../actions/run.js";
 import { requireAdmin } from "../auth.js";
+import { ACTION_LIMIT, READ_LIMIT, limited } from "./limited.js";
 
 // docs/34 §10 (T2 to T4): Admin → Builds (docs/48). Capture takes something that stands in the world and keeps it
 // under a name; Place puts a kept build somewhere, in the main world or a Frontier; Lock makes its ground a server
@@ -36,24 +37,32 @@ const capture = z.object({ name: BUILD_NAME, dimension: BUILD_DIMENSION, from: b
 const lock = z.object({ dimension: BUILD_DIMENSION, x1: coord, z1: coord, x2: coord, z2: coord });
 const place = z.object({ name: BUILD_NAME, dimension: BUILD_DIMENSION, at: block, lock: z.boolean().default(false), upload: z.boolean().default(false) });
 
-export function buildRoutes(app: FastifyInstance, d: { amp: Amp; tail: ConsoleTail; ctx: () => ActionCtx; book: BuildBook; uploads?: () => ReturnType<typeof readUploads>; now?: () => Date }) {
+type BuildDeps = { amp: Amp; tail: ConsoleTail; ctx: () => ActionCtx; book: BuildBook; uploads?: () => ReturnType<typeof readUploads>; now?: () => Date };
+
+export function buildRoutes(root: FastifyInstance, d: BuildDeps) {
+  limited(root, (app) => routes(app, d));
+}
+
+function routes(app: FastifyInstance, d: BuildDeps) {
   const uploads = d.uploads ?? (async () => ({ builds: [], problems: [] }));
   const refuse = (reply: FastifyReply, status: number, code: string, message: string) => reply.code(status).send({ error: { code, message } });
   const running = () => d.tail.state === 20;
 
-  app.get("/builds", async (req, reply) => {
+  app.get("/builds", { config: { rateLimit: READ_LIMIT } }, async (req, reply) => {
     if (!(await requireAdmin(req, reply))) return;
     const up = await uploads();
     return { builds: await d.book.load(), uploads: up.builds, problems: up.problems, running: running(), max: { side: MAX_BUILD_SIDE, pieces: MAX_BUILD_PIECES } };
   });
 
-  app.post("/builds/capture", async (req, reply) => {
+  app.post("/builds/capture", { config: { rateLimit: ACTION_LIMIT } }, async (req, reply) => {
     if (!(await requireAdmin(req, reply))) return;
     const body = capture.safeParse(req.body);
     if (!body.success) return refuse(reply, 400, "validation", "A name (small letters, digits and _), a world and two corners.");
     if (!running()) return refuse(reply, 409, "server_offline", "The server is not running. Start it first.");
     const { size, min } = buildBox(body.data.from, body.data.to);
     if (Math.max(size.x, size.y, size.z) > MAX_BUILD_SIDE || buildPieces(size).length > MAX_BUILD_PIECES) return refuse(reply, 400, "too_large", `That is ${size.x} by ${size.y} by ${size.z} blocks. A build is ${MAX_BUILD_SIDE} blocks a side and ${MAX_BUILD_PIECES} pieces of 48 at most.`);
+    // the block that saves a lower layer would stand inside the layer above it, and take two of its blocks away
+    if (size.y > PIECE) return refuse(reply, 400, "too_tall", `That is ${size.y} blocks high. A build is taken ${PIECE} blocks high at most: take it in layers, each under its own name.`);
     if (min.y + size.y + 1 > 319) return refuse(reply, 400, "too_high", "There is no room above the build for the block that saves it. Lower the top corner by two.");
     const r = await runAction(d.amp, d.ctx(), "build.capture", body.data, req.caller.userId);
     if (!r.ok) return refuse(reply, 502, "amp_error", r.detail ?? "The server did not take the commands.");
@@ -62,7 +71,7 @@ export function buildRoutes(app: FastifyInstance, d: { amp: Amp; tail: ConsoleTa
     return { ok: true, build: saved, pieces: buildPieces(size).length };
   });
 
-  app.post("/builds/place", async (req, reply) => {
+  app.post("/builds/place", { config: { rateLimit: ACTION_LIMIT } }, async (req, reply) => {
     if (!(await requireAdmin(req, reply))) return;
     const body = place.safeParse(req.body);
     if (!body.success) return refuse(reply, 400, "validation", "A build, a world and a position.");
@@ -88,7 +97,7 @@ export function buildRoutes(app: FastifyInstance, d: { amp: Amp; tail: ConsoleTa
   });
 
   // docs/37 Step 2: the ground of something placed by WorldEdit, which the site does not see: two corners typed in.
-  app.post("/builds/lock", async (req, reply) => {
+  app.post("/builds/lock", { config: { rateLimit: ACTION_LIMIT } }, async (req, reply) => {
     if (!(await requireAdmin(req, reply))) return;
     const body = lock.safeParse(req.body);
     if (!body.success) return refuse(reply, 400, "validation", "A world and two corners (X and Z).");

@@ -51,6 +51,11 @@ describe("a season's libraries", () => {
     seasonDependencies(files);
     expect(files[2]!.season).toBeUndefined();
   });
+  it("a mod switched on in its own right keeps out of the season, though only a season's mods need it", () => {
+    const files = [entry("cataclysm", "s1"), entry("curios", undefined, ["cataclysm"]), entry("lionfish", undefined, ["cataclysm"])];
+    seasonDependencies(files, new Set(["curios"]));
+    expect(files.map((f) => f.season)).toEqual(["s1", undefined, "s1"]);
+  });
   it("a season's mod that something outside the season needs is refused at Lock", () => {
     expect(() => seasonDependencies([entry("geckolib", "s1", ["create"]), entry("create")])).toThrow(/geckolib is a Season s1 mod, but create needs it outside that season/);
   });

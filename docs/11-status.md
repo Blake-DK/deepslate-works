@@ -6,7 +6,7 @@
   line (lucalabs-de/FairyLightsFabric PR #33, closing our issue #32) and released 1.2.4 for NeoForge 1.21.1 on
   2026-12-06, which also fixes a crash when changing a pennant or hanging lights pattern. Alex: "swap on dev".
 - **Change:** `mods.json` pins Modrinth version `s3uztxzK` in place of the private jar; the lock's entry was spliced by
-  hand (how-tos), only this entry moved: lock `9bc9fdba` → `3a5f9acf`. Same mod id, so placed lights stay.
+  hand (how-tos), only this entry moved: lock `9bc9fdba` → `3a5f9acf`, pack shipped without s1 `d3a83691` → `a4106da8` (the three tests that pin it moved). Same mod id, so placed lights stay.
   `mods/fairylights-jei-fix/` is removed (in git history). Change log `2026-12-07-fairy-lights-1.2.4`, `onSync`.
 - **Still to do:** Build and Sync on test, a test Play with both JEI recipes hovered and a pattern changed, then
   `server-loaded.json`. The old jar in live's and test's `data/private-jars/` is no longer read; it can stay.

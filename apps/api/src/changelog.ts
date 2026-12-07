@@ -480,7 +480,7 @@ export const CHANGES: Change[] = [
     ],
   },
   {
-    id: "2026-12-07-fairy-lights-1.2.4",
+    id: "2026-12-07-fairy-lights-1-2-4",
     date: "2026-12-07",
     lines: [
       "Fairy Lights is updated to the official 1.2.4, which fixes the JEI crash we had patched and another crash when changing the pattern of pennant bunting or hanging lights.",

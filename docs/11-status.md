@@ -1,5 +1,16 @@
 # 11 · Status and handover
 
+## Fairy Lights back to upstream: 1.2.4 from Modrinth (2026-12-07, on `dev` by PR, not tested, not live)
+
+- **Why:** our 1.2.3-dsw.1 patched the JEI tooltip crash (section "Fairy Lights fix" below). Upstream fixed the same
+  line (lucalabs-de/FairyLightsFabric PR #33, closing our issue #32) and released 1.2.4 for NeoForge 1.21.1 on
+  2026-12-06, which also fixes a crash when changing a pennant or hanging lights pattern. Alex: "swap on dev".
+- **Change:** `mods.json` pins Modrinth version `s3uztxzK` in place of the private jar; the lock's entry was spliced by
+  hand (how-tos), only this entry moved: lock `9bc9fdba` → `3a5f9acf`. Same mod id, so placed lights stay.
+  `mods/fairylights-jei-fix/` is removed (in git history). Change log `2026-12-07-fairy-lights-1.2.4`, `onSync`.
+- **Still to do:** Build and Sync on test, a test Play with both JEI recipes hovered and a pattern changed, then
+  `server-loaded.json`. The old jar in live's and test's `data/private-jars/` is no longer read; it can stay.
+
 ## Deployed: the review's fixes, the dependency updates, Season 1's seal (2026-12-03, `main` `847f620`, PR #136)
 
 - **Live:** PR #135 (the change log entry) merged into `dev`; PR #136 (`dev` → `main`, everything `dev` held, nothing

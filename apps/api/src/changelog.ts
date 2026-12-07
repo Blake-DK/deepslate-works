@@ -479,6 +479,15 @@ export const CHANGES: Change[] = [
       "A poll on Home now changes by itself when it is edited or closed. No reload needed.",
     ],
   },
+  {
+    id: "2026-12-07-fairy-lights-1.2.4",
+    date: "2026-12-07",
+    lines: [
+      "Fairy Lights is updated to the official 1.2.4, which fixes the JEI crash we had patched and another crash when changing the pattern of pennant bunting or hanging lights.",
+      "Press Play to update.",
+    ],
+    onSync: true,
+  },
 ];
 
 export const CHANGELOG_TITLE = "Change log";

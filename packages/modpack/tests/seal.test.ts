@@ -86,7 +86,7 @@ describe("a Build and the seal", () => {
     expect(await ls(path.join(p.dist, "server", "datapacks"))).toEqual([]);
     expect(await tomls(p.dist)).toEqual([]);
     const lock = JSON.parse(await readFile(path.join(MODPACK, "mods.lock.json"), "utf8")) as LockFile;
-    expect(shippedLock(lock, await readShip(p.seasons, {})).hash.slice(0, 8)).toBe("d3a83691");
+    expect(shippedLock(lock, await readShip(p.seasons, {})).hash.slice(0, 8)).toBe("a4106da8");
   });
 
   it("s1 leaving ship takes its seal out of dist", async () => {

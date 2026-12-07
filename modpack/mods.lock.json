@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-11-17T10:22:39.366Z",
+  "generatedAt": "2026-12-07T20:47:48.000Z",
   "minecraft": "1.21.1",
   "neoforge": "21.1.253",
-  "hash": "9bc9fdbac0fe591591d59b8a875ae03220d09e7bf7cf2ae6dc08635a003198f1",
+  "hash": "3a5f9acf9c02d575a45243bf854a2b39da636e48b77265313f55d4ca6743b636",
   "files": [
     {
       "slug": "additional-enchanted-miner",
@@ -791,17 +791,21 @@
     {
       "slug": "fairy-lights-fabric",
       "name": "Fairy Lights",
-      "side": "both",
-      "projectId": "",
-      "versionId": "private-a0da05d77e3c12a8",
-      "versionNumber": "1.2.3-dsw.1",
+      "projectId": "OuLVx5LM",
+      "versionId": "s3uztxzK",
+      "versionNumber": "1.2.4+1.21.1_neoforge",
       "versionType": "release",
-      "filename": "fairylights-neoforge-1.21.1-1.2.3-dsw.1.jar",
-      "url": "/downloads/mods/fairylights-neoforge-1.21.1-1.2.3-dsw.1.jar",
-      "sha512": "a0da05d77e3c12a8103d9dfda4f337df10394b51b47102852ea16a0d02e2f1bc3259ccb20e1d8cc37edce9bda1e1ba5c9ab3f8df06f382f5c0928c824a0b2418",
-      "sha1": "005514a6a3afe56db3be51fd3c73ff703893677b",
-      "size": 637931,
+      "filename": "fairylights-neoforge-1.21.1-1.2.4.jar",
+      "url": "https://cdn.modrinth.com/data/OuLVx5LM/versions/s3uztxzK/fairylights-neoforge-1.21.1-1.2.4.jar",
+      "sha512": "f9518103823e6c1d68ffea16b1a242eb809c571afd3c77a4c1747ded59557b93d9aac238cbb3ae78b33908da99fd341461ca20e7759b1e0e2ced15f576d1a825",
+      "sha1": "66eb1ddebb9f6791f52ef378c90a8f09ac7b3c25",
+      "size": 628669,
+      "side": "both",
       "requiredBy": [],
+      "modrinth": {
+        "client": "required",
+        "server": "required"
+      },
       "channels": "required"
     },
     {

@@ -144,7 +144,7 @@ site gave pack `0.1.0+a58590bd`, app 3.6.8. **Those files are what counts**; thi
 | another-furniture | Another Furniture | building | both | **on** | 4.0.3 |
 | create-deco | Create Deco | building | both | **on** | 2.1.3 |
 | copycats | Create: Copycats+ | building | both | **on** | 3.0.9+mc.1.21.1-neoforge |
-| fairy-lights-fabric | Fairy Lights | building | both | **on** | 1.2.3-dsw.1 |
+| fairy-lights-fabric | Fairy Lights | building | both | **on** | 1.2.4+1.21.1_neoforge |
 | handcrafted | Handcrafted | building | both | **on** | 4.0.3 |
 | macaws-bridges | Macaw's Bridges | building | both | **on** | 3.1.2 |
 | macaws-doors | Macaw's Doors | building | both | **on** | 1.1.5 |
@@ -402,7 +402,7 @@ Straight into the pack, no vote, none suggested. Each is the newest **release** 
 | `cosy-critters` | animals, client only (particles, nothing on the server) | L | |
 | `lets-do-meadow`, `lets-do-vinery` | world, farming | M | `architectury-api`; each jar carries its own Foundation library inside |
 | `comforts` | world, friends | L | |
-| `fairy-lights-fabric` (the lucalabs-de port, MIT; since 2026-10-27 our patched 1.2.3-dsw.1, `mods/fairylights-jei-fix/`: its JEI tooltip crashed the game) | building | M | |
+| `fairy-lights-fabric` (the lucalabs-de port, MIT; from 2026-10-27 our patched 1.2.3-dsw.1 for its JEI tooltip crash, since 2026-12-07 upstream's 1.2.4 from Modrinth, which has the same fix; the patch is in git history before that commit) | building | M | |
 | `amendments` | building | L | `moonlight` (switched on and pinned for it) |
 | `twigs` | building | L | |
 

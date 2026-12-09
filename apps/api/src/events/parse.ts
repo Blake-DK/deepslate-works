@@ -307,6 +307,9 @@ const KNOWN_HARMLESS: RegExp[] = [
   /^Failed to parse vibration listener for Allay: 'No key selector in MapLike\[/,
   // A spawner in generated terrain naming no mob the server can make; it stays a spawner that spawns nothing
   /^Failed to fetch mob spawner entity at \(-?\d+, -?\d+, -?\d+\)$/,
+  // Overhauled Village's Wares warehouse loot tables use set_nbt, gone in 1.21; seven at every start. Wares is not in
+  // the pack, so no such chest is ever built (docs/49). Alex, 2026-12-09, from the admin channel.
+  /^Couldn't parse element ResourceKey\[minecraft:root \/ minecraft:loot_table\]:wares:chests\/village\/[a-z_]+_warehouse - Failed to parse either\. First: Unknown registry key in ResourceKey\[minecraft:root \/ minecraft:loot_function_type\]: minecraft:set_nbt;/,
 ];
 export const isKnownHarmless = (message: string): boolean => KNOWN_HARMLESS.some((k) => k.test(message.trim()));
 

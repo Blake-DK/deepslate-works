@@ -95,6 +95,11 @@ describe("parse", () => {
     expect(isKnownHarmless("Failed to parse vibration listener for Allay: 'No key selector in MapLike[{event_delay:0,event_distance:14.966301f,range:16,source:{source_entity:[I;-1111111111,1222222222,-1333333333,844444444],type:\"minecraft:entity\",y_offset:0.36f}}]'")).toBe(true);
     expect(isKnownHarmless("Failed to fetch mob spawner entity at (3132, -26, 2591)")).toBe(true);
     expect(isKnownHarmless("Failed to parse vibration listener for Warden: 'No key selector in MapLike[{}]'")).toBe(false);
+    // Overhauled Village's Wares loot tables, at every start (the admin channel, 2026-12-09)
+    const wares = (t: string) => `Couldn't parse element ResourceKey[minecraft:root / minecraft:loot_table]:wares:chests/village/${t}_warehouse - Failed to parse either. First: Unknown registry key in ResourceKey[minecraft:root / minecraft:loot_function_type]: minecraft:set_nbt; Second: Not a json array: {"function":"minecraft:set_nbt","tag":"{experience:{max:32,min:12,step:4},ordered:{max:256,min:`;
+    expect(isKnownHarmless(wares("swamp"))).toBe(true);
+    expect(isKnownHarmless(wares("dark_forest"))).toBe(true);
+    expect(isKnownHarmless(wares("swamp").replace("wares:", "minecraft:"))).toBe(false);
     expect(parse(L("example is not a registered slot type!", "Server thread", "ERROR"))).toMatchObject([{ type: "problem", level: "ERROR", text: "example is not a registered slot type!" }]);
   });
   it("knows the errors that are harmless only while the server is stopping (the admin channel, 2026-10-31 and 2026-11-17)", () => {

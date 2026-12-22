@@ -25,7 +25,7 @@ Until 2026-10-23 the portal ran on a VPS from `deploy/docker-compose.yml`, behin
 | Container | Image | Memory | What it holds |
 |---|---|---|---|
 | `deepslate-init`, `-repo-sync`, `-installer`, `-db-prep`, `-migrate` | `deepslate-ops`, `-installer`, `-backups`, `-web` (built by CI) | 32 to 512 MB | the one-shot steps of a redeploy, in that order: folders and owners, the checkout brought forward, the exe into `dist/ci`, a dump, `prisma migrate deploy` (deploy/home/README.md) |
-| `deepslate-newt` | fosrl/newt | 500 MB | Pangolin's tunnel client for the site `deepslate` |
+| `deepslate-newt` | fosrl/pangolin-cli (Newt inside) | 500 MB | Pangolin's tunnel client for the site `deepslate` |
 | `deepslate-caddy` | `deepslate-caddy` (caddy:2-alpine with `deploy/home/Caddyfile`) | 64 MB | the site, the map (behind the portal's login) and the test site, on :80 |
 | `deepslate-web` | `ghcr.io/<owner>/deepslate-web` (built by CI) | 768 MB | the site. Mounts `modpack/` and `.git` (the admin UI edits and commits the mod list), `dist/` read-only (what `/downloads` serves), `data/` (uploaded pictures: branding, news) |
 | `deepslate-api` | `ghcr.io/<owner>/deepslate-api` (built by CI) | 512 MB, which is also the cap for a modpack build | everything that talks to the homelab. Mounts the deploy key read-only, `dist/` (it builds into it), `modpack/` and `installer/` read-only, the GeoIP database read-only |

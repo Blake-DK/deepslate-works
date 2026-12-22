@@ -202,7 +202,9 @@ services:
   # socket, no published ports. Its id and secret live in the stack's .env with the stack's other secrets (a new pair
   # comes from the site's page in Pangolin). Until 2026-10-23 it was a stack of its own under Dockhand.
   newt:
-    image: fosrl/newt:latest
+    # Since 2026-12-22 the Pangolin CLI's site connector (it carries Newt inside) in place of fosrl/newt, which is being
+    # phased out. It reads SITE_ID and SITE_SECRET; they are filled from the .env's NEWT_ID and NEWT_SECRET lines.
+    image: fosrl/pangolin-cli:latest
     pull_policy: always
     container_name: deepslate-newt
     restart: unless-stopped
@@ -211,8 +213,8 @@ services:
     cpus: "0.5"
     networks: [ds-edge]
     environment:
-      NEWT_ID: ${NEWT_ID:?NEWT_ID is the Pangolin site's newt id; set it in the stack's .env}
-      NEWT_SECRET: ${NEWT_SECRET:?NEWT_SECRET is the Pangolin site's newt secret; set it in the stack's .env}
+      SITE_ID: ${NEWT_ID:?NEWT_ID is the Pangolin site's newt id; set it in the stack's .env}
+      SITE_SECRET: ${NEWT_SECRET:?NEWT_SECRET is the Pangolin site's newt secret; set it in the stack's .env}
       PANGOLIN_ENDPOINT: ${PANGOLIN_ENDPOINT:?PANGOLIN_ENDPOINT is Pangolin's https address; set it in the stack's .env}
     security_opt:
       - no-new-privileges:true

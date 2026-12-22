@@ -1,5 +1,21 @@
 # 11 · Status and handover
 
+## The site's tunnel client moved to the Pangolin CLI image (2026-12-22, live; reference copy on `dev` by PR)
+
+- **Why:** Newt's own image is being phased out upstream in favour of the Pangolin CLI, whose `up site` is Newt carried
+  inside. Alex: "yes swap it".
+- **Change:** the service `newt` (container `deepslate-newt`) runs `fosrl/pangolin-cli:latest` in place of
+  `fosrl/newt:latest`. The image starts its site mode only when `SITE_ID` and `SITE_SECRET` are set, so the compose file
+  hands it those two, filled from the `.env`'s `NEWT_ID` and `NEWT_SECRET`. The `.env` is unchanged; so are the
+  container's name, network (`ds-edge`), limits and the Pangolin site with its id and secret.
+- **Live:** done by hand in Dockhand's copy (how-tos, "Changing Dockhand's stack"): backup
+  `compose.yaml.before-pangolin-cli-2026-12-22`, config check, dry run, then `up -d --pull never --no-deps newt` at
+  15:55 UTC. Only `deepslate-newt` was recreated. Read afterwards: tunnel established, three proxies to
+  `deepslate-caddy:80`, the site online in Pangolin, the site, the map and the test site answering through it, about
+  12 MiB of memory.
+- **Still to do:** the next full Redeploy also recreates `deepslate-map-relay` and reruns the one-shot steps (a dry run
+  of the whole stack said so; unrelated to this change). `deepslate-firewall`'s log was not read.
+
 ## Fairy Lights back to upstream: 1.2.4 from Modrinth (2026-12-07, on `dev` by PR, not tested, not live)
 
 - **Why:** our 1.2.3-dsw.1 patched the JEI tooltip crash (section "Fairy Lights fix" below). Upstream fixed the same

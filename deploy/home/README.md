@@ -80,7 +80,9 @@ systemctl daemon-reload && systemctl enable --now deepslate-step-cleanup.timer
 
 The newt
 (`deepslate-newt`, the service `newt`) is Pangolin's tunnel client for the site `deepslate`: its id and secret are
-`NEWT_ID` and `NEWT_SECRET` in `.env`, with the stack's other secrets. Until 2026-10-23 it ran as a stack of its own
+`NEWT_ID` and `NEWT_SECRET` in `.env`, with the stack's other secrets. Since 2026-12-22 its image is the Pangolin CLI
+(`fosrl/pangolin-cli`, which carries Newt inside and runs it as `up site`): Newt's own image is being phased out. The
+CLI reads `SITE_ID` and `SITE_SECRET`, which the compose file fills from those two `.env` lines. Until 2026-10-23 it ran as a stack of its own
 under Dockhand; now the one stack starts, updates and stops everything the site needs.
 
 ## Where things live
